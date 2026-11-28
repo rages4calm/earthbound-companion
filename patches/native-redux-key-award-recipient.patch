@@ -1,0 +1,37 @@
+--- a/src/game/display_text.c
++++ b/src/game/display_text.c
+@@ -2394,6 +2394,34 @@
+              * Port of CC_07 (asm/text/ccs/get_event_flag.asm). */
+             uint16_t flag = script_read_word(r);
+             int16_t val = event_flag_get(flag);
++            /* Redux's legacy Keys-off gifts restore the recipient, then compile
++             * an if(flag) that destroys it before give_and_return_location(0,...).
++             * Treat this exact conditional award as a direct flag branch. Keep
++             * normal CC_07 register semantics everywhere else (including retail).
++             */
++            if (!val && flag == 781 && maternalbound_enabled() &&
++                r->source == TEXT_SRC_DIALOGUE && r->ptr_off <= r->end_off &&
++                r->end_off <= dialogue_blob_size && r->end_off - r->ptr_off >= 6) {
++                const uint8_t *next = dialogue_blob + r->ptr_off;
++                if (next[0] == 0x1B && next[1] == 0x02) {
++                    uint32_t target = (uint32_t)next[2] | ((uint32_t)next[3] << 8) |
++                                      ((uint32_t)next[4] << 16) | ((uint32_t)next[5] << 24);
++                    TextBlock *award_block = NULL;
++                    const uint8_t *award = resolve_text_addr(target, &award_block);
++                    uint32_t recipient = get_working_memory();
++                    bool in_party = false;
++                    for (int i = 0; i < game_state.party_count; ++i)
++                        if (game_state.party_members[i] == recipient && recipient)
++                            in_party = true;
++                    if (in_party && award && award_block &&
++                        (size_t)(award - award_block->data) + 4 <= award_block->size &&
++                        award[0] == 0x1D && award[1] == 0x0E && award[2] == 0 &&
++                        is_key_item_type(award[3])) {
++                        resolve_text_jump(r, target);
++                        break;
++                    }
++                }
++            }
+             set_working_memory((uint32_t)(int32_t)val);
+             break;
+         }

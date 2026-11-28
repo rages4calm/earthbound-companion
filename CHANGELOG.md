@@ -1,3 +1,7 @@
+# 1.0.29 / platform preview.39 - Redux ticket-award crash
+
+Preserve the chosen recipient across Redux Keys-off conditional key-item awards. Fixes the `invalid char_id=0` crash at both ticket sellers without changing ordinary event-flag semantics, retail scripts, saves or item register conventions. The compiled award tails, courier regressions and native build pass; full purchase scenes were not verified. See docs/RELEASE-1.0.29.md for the bounded verification scope.
+
 # 1.0.28 / platform preview.38 — Threed NPCs and launcher updates
 
 Restore two Threed NPC appearance gates in Original, matching the already corrected Redux records. Adds launcher updates: desktop packages install in place with SHA-256 checks and rollback; private game packs, saves, settings, seeds and music stay intact. Android checks for and opens its architecture-specific APK download.

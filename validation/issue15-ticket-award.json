@@ -1,0 +1,43 @@
+{
+  "passed": true,
+  "patchCount": 27,
+  "scope": "display_text.c reconstructed from pinned upstream through the registered patch stack; matches maintained source",
+  "negativeControl": "Pre-fix compiled Topolla ticket-award tail aborts with invalid char_id=0",
+  "tickets": {
+    "passed": true,
+    "exitCode": 0,
+    "output": "PASS: 12 real ticket-award tails, both vendors, three recipients, inventory/pool routes; payment prefix not executed\r\n",
+    "fullPlaythroughVerified": false,
+    "ownerDataWritten": false,
+    "scope": "Actual compiled Redux ticket-award tails for both vendors, three recipients and physical/key-pool routes, plus flag semantics; payment prefix and full scene not executed"
+  },
+  "courierRedux": {
+    "passed": true,
+    "exitCode": 0,
+    "output": "PASS: 48 register cases, Zombie Paper handoff with zero working memory, all14 receipt slots, full-inventory refusal, real courier receiver-to-award paths; Redux=1\r\n",
+    "fullPlaythroughVerified": false,
+    "ownerDataWritten": false,
+    "scope": "Real VM award dispatcher with independent argument/working registers, both item award commands, private key-item packs and receipt slots; not a full delivery scene"
+  },
+  "courierOriginal": {
+    "passed": true,
+    "exitCode": 0,
+    "output": "PASS: 48 register cases, Zombie Paper handoff with zero working memory, all14 receipt slots, full-inventory refusal, real courier receiver-to-award paths; Redux=0\r\n",
+    "fullPlaythroughVerified": false,
+    "ownerDataWritten": false,
+    "scope": "Real VM award dispatcher with independent argument/working registers, both item award commands, private key-item packs and receipt slots; not a full delivery scene"
+  },
+  "ownerDataWritten": false,
+  "fullPurchaseSceneVerified": false,
+  "published": false,
+  "originalFlags": {
+    "passed": true,
+    "exitCode": 0,
+    "output": "PASS: Original ordinary flag semantics unchanged\r\n",
+    "fullPlaythroughVerified": false,
+    "ownerDataWritten": false,
+    "scope": "Original ordinary and Keys-on flag semantics"
+  },
+  "nativeBuildPassed": true,
+  "nativeExeSHA256": "7fcfd4d8a98b53f8f6ce31c21014f5dd6bcf909c34fd6580186556b0710ddd24"
+}

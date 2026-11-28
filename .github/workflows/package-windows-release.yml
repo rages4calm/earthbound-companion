@@ -4,7 +4,7 @@ on:
     inputs:
       release_tag:
         required: true
-        default: v1.0.28
+        default: v1.0.29
         type: string
       native_sha256:
         required: true
@@ -38,9 +38,9 @@ jobs:
           if($LASTEXITCODE){throw 'Previous helper package download failed'}
           if((Get-FileHash previous/EarthBound-Companion-Windows-v1.0.27.zip -Algorithm SHA256).Hash -ne 'FBD32A2D01614AFB656C0B8201518199D4BA4DDD55F88EA99AC722AA731B8B59'){throw 'Previous helper package checksum mismatch'}
           Expand-Archive previous/EarthBound-Companion-Windows-v1.0.27.zip -DestinationPath previous
-          gh release download $env:RELEASE_TAG -p native-candidate-1.0.28.exe -D candidate
+          gh release download $env:RELEASE_TAG -p native-candidate.exe -D candidate
           if($LASTEXITCODE){throw 'Native candidate download failed'}
-          if((Get-FileHash candidate/native-candidate-1.0.28.exe -Algorithm SHA256).Hash -ne $env:NATIVE_SHA256){throw 'Native candidate checksum mismatch'}
+          if((Get-FileHash candidate/native-candidate.exe -Algorithm SHA256).Hash -ne $env:NATIVE_SHA256){throw 'Native candidate checksum mismatch'}
           Copy-Item 'previous/EarthBound Companion/Game/SDL2.dll' candidate/SDL2.dll
           New-Item -ItemType Directory -Force 'EarthBound Companion/Licenses','tools/SDL2-2.32.10/x86_64-w64-mingw32/bin','_BuildScratch/CoilSnake/coilsnake/util/eb/exhal' | Out-Null
           Copy-Item 'previous/EarthBound Companion/Licenses/*' 'EarthBound Companion/Licenses/'
@@ -50,7 +50,7 @@ jobs:
       - name: Build launcher and assemble the data-free Windows package
         shell: pwsh
         run: |
-          ./Build-ReduxTesterPackage.ps1 -Version $env:RELEASE_TAG.Substring(1) -WorkspaceRoot $PWD -NativeExePath candidate/native-candidate-1.0.28.exe -ReduxHelperPath 'previous/EarthBound Companion/Game/redux-setup.exe' -OriginalHelperPath 'previous/EarthBound Companion/Game/ebtools-setup.exe' -ShaderRuntimePath 'previous/EarthBound Companion/Game/librashader.dll'
+          ./Build-ReduxTesterPackage.ps1 -Version $env:RELEASE_TAG.Substring(1) -WorkspaceRoot $PWD -NativeExePath candidate/native-candidate.exe -ReduxHelperPath 'previous/EarthBound Companion/Game/redux-setup.exe' -OriginalHelperPath 'previous/EarthBound Companion/Game/ebtools-setup.exe' -ShaderRuntimePath 'previous/EarthBound Companion/Game/librashader.dll'
           if($LASTEXITCODE){throw 'Windows packaging failed'}
       - name: Exercise the actual Windows package update and restart
         shell: pwsh
