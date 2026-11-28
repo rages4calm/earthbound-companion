@@ -34,8 +34,10 @@ def main():
     for rel in private:
         p=data/rel;p.parent.mkdir(exist_ok=True,parents=True);p.write_bytes(('PRIVATE FIXTURE '+rel).encode())
     before={rel:hashlib.sha256((data/rel).read_bytes()).hexdigest() for rel in private}
-    tag='v1.0.29' if windows else 'v0.5.0-ports-preview.39'
-    name='EarthBound-Companion-Windows-v1.0.29.zip' if windows else f'EarthBound-Companion-{a.platform}-preview.tar.gz'
+    # Deliberately newer than any real package: this fixture must not expire
+    # when the next maintenance release reaches an old hard-coded sample tag.
+    tag='v9999.0.0' if windows else 'v9999.0.0-ports-preview.9999'
+    name='EarthBound-Companion-Windows-v9999.0.0.zip' if windows else f'EarthBound-Companion-{a.platform}-preview.tar.gz'
     digest=hashlib.sha256(a.package.read_bytes()).hexdigest();requests=[]
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*args):pass
