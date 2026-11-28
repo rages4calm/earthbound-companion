@@ -1,0 +1,161 @@
+{
+  "passed": true,
+  "windows": {
+    "tag": "v1.0.29",
+    "latest": true,
+    "url": "https://github.com/rages4calm/earthbound-companion/releases/tag/v1.0.29",
+    "buildRun": 46203279054,
+    "nativeSHA256": "3569fbd8aff3f6f7342a71d93b8bf70e873ab11aad0b07a32fe25b9d33ab8321",
+    "localDownloadedZip": {
+      "passed": true,
+      "sha256": "d8eb939cfe3b3123ec87e90878388eb43d9c72785c8a804989feb0752ce83eed",
+      "size": 129203919,
+      "nativeMatchesTestedCandidate": true,
+      "zipIntegrity": true,
+      "privatePayloadsAbsent": true
+    },
+    "packagedUpdater": {
+      "passed": true,
+      "platform": "win-x64",
+      "actualPackagedLauncher": true,
+      "downloadDigest": "d8eb939cfe3b3123ec87e90878388eb43d9c72785c8a804989feb0752ce83eed",
+      "httpRequests": [
+        "/releases",
+        "/package"
+      ],
+      "helperRestart": {
+        "Restarted": true,
+        "Version": "1.0.29",
+        "Message": "Update installed. Saves, settings and game data were preserved."
+      },
+      "protectedFixtureFiles": 6,
+      "macSignatureVerified": false,
+      "ownerDataWritten": false
+    }
+  },
+  "ports": {
+    "tag": "v0.5.0-ports-preview.39",
+    "prerelease": true,
+    "url": "https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.39",
+    "buildRun": 46203281018,
+    "publisherRun": 46203431198,
+    "uploadDigestChecks": [
+      {
+        "name": "EarthBound-Companion-osx-x64-preview.tar.gz",
+        "size": 93427455,
+        "digest": "sha256:03db9d73422a8c1ed7b82cdf77857c3416925821a5c1bbe95fbef20c2a8232c0",
+        "serverDigestVerified": true
+      },
+      {
+        "name": "EarthBound-Companion-linux-x64-preview.tar.gz",
+        "size": 125461904,
+        "digest": "sha256:c08fccf5a4243b87970fcb73b8e71d3d74df5a80fda5d0d807d8ef8e501adcdb",
+        "serverDigestVerified": true
+      },
+      {
+        "name": "EarthBound-Companion-android-arm64-preview.apk",
+        "size": 66674121,
+        "digest": "sha256:d031c15eb269e0b77a80d5d76deb0df021e801f5f72f13ed660dc8729dfd8bba",
+        "serverDigestVerified": true
+      },
+      {
+        "name": "EarthBound-Companion-android-x64-preview.apk",
+        "size": 67722587,
+        "digest": "sha256:4df794771890f92e38bde2f5122ccb43ee97e7338de6d1a2bec003550b47aa28",
+        "serverDigestVerified": true
+      },
+      {
+        "name": "EarthBound-Companion-osx-arm64-preview.tar.gz",
+        "size": 88698406,
+        "digest": "sha256:0bfc3b5c0f859d077027f82feb638e2c5c6bdfafbc730d23a156ae9c77b491c8",
+        "serverDigestVerified": true
+      }
+    ]
+  },
+  "buildCommit": "63f0d3cd1f67356aa81eabbe18a6ae4c73be26d6",
+  "platformJobs": [
+    {
+      "name": "desktop (ubuntu-24.04, linux-x64)",
+      "conclusion": "success"
+    },
+    {
+      "name": "desktop (macos-15, osx-arm64)",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-guard",
+      "conclusion": "success"
+    },
+    {
+      "name": "android",
+      "conclusion": "success"
+    },
+    {
+      "name": "desktop (macos-15-intel, osx-x64)",
+      "conclusion": "success"
+    }
+  ],
+  "downloads": [
+    {
+      "name": "EarthBound-Companion-Windows-v1.0.29.zip",
+      "size": 129203919,
+      "digest": "sha256:d8eb939cfe3b3123ec87e90878388eb43d9c72785c8a804989feb0752ce83eed",
+      "url": "https://github.com/rages4calm/earthbound-companion/releases/download/v1.0.29/EarthBound-Companion-Windows-v1.0.29.zip",
+      "publicDownloadHTTP": 200
+    },
+    {
+      "name": "EarthBound-Companion-android-arm64-preview.apk",
+      "size": 66674121,
+      "digest": "sha256:d031c15eb269e0b77a80d5d76deb0df021e801f5f72f13ed660dc8729dfd8bba",
+      "url": "https://github.com/rages4calm/earthbound-companion/releases/download/v0.5.0-ports-preview.39/EarthBound-Companion-android-arm64-preview.apk",
+      "publicDownloadHTTP": 200
+    },
+    {
+      "name": "EarthBound-Companion-android-x64-preview.apk",
+      "size": 67722587,
+      "digest": "sha256:4df794771890f92e38bde2f5122ccb43ee97e7338de6d1a2bec003550b47aa28",
+      "url": "https://github.com/rages4calm/earthbound-companion/releases/download/v0.5.0-ports-preview.39/EarthBound-Companion-android-x64-preview.apk",
+      "publicDownloadHTTP": 200
+    },
+    {
+      "name": "EarthBound-Companion-linux-x64-preview.tar.gz",
+      "size": 125461904,
+      "digest": "sha256:c08fccf5a4243b87970fcb73b8e71d3d74df5a80fda5d0d807d8ef8e501adcdb",
+      "url": "https://github.com/rages4calm/earthbound-companion/releases/download/v0.5.0-ports-preview.39/EarthBound-Companion-linux-x64-preview.tar.gz",
+      "publicDownloadHTTP": 200
+    },
+    {
+      "name": "EarthBound-Companion-osx-arm64-preview.tar.gz",
+      "size": 88698406,
+      "digest": "sha256:0bfc3b5c0f859d077027f82feb638e2c5c6bdfafbc730d23a156ae9c77b491c8",
+      "url": "https://github.com/rages4calm/earthbound-companion/releases/download/v0.5.0-ports-preview.39/EarthBound-Companion-osx-arm64-preview.tar.gz",
+      "publicDownloadHTTP": 200
+    },
+    {
+      "name": "EarthBound-Companion-osx-x64-preview.tar.gz",
+      "size": 93427455,
+      "digest": "sha256:03db9d73422a8c1ed7b82cdf77857c3416925821a5c1bbe95fbef20c2a8232c0",
+      "url": "https://github.com/rages4calm/earthbound-companion/releases/download/v0.5.0-ports-preview.39/EarthBound-Companion-osx-x64-preview.tar.gz",
+      "publicDownloadHTTP": 200
+    }
+  ],
+  "supersededRuns": [
+    {
+      "id": 46203000967,
+      "status": "failure",
+      "reason": "New patch had CRLF context; normalized to LF and rebuilt."
+    },
+    {
+      "id": 46202998594,
+      "status": "failure",
+      "reason": "Updater fixture offered same version; test feed corrected."
+    },
+    {
+      "id": 46203175224,
+      "status": "cancelled",
+      "reason": "Replaced with run including corrected updater fixture."
+    }
+  ],
+  "ownerDataWritten": false,
+  "fullCampaignVerified": false
+}
