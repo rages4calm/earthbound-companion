@@ -39,5 +39,6 @@
     "scope": "Original ordinary and Keys-on flag semantics"
   },
   "nativeBuildPassed": true,
-  "nativeExeSHA256": "7fcfd4d8a98b53f8f6ce31c21014f5dd6bcf909c34fd6580186556b0710ddd24"
+  "nativeExeSHA256": "7fcfd4d8a98b53f8f6ce31c21014f5dd6bcf909c34fd6580186556b0710ddd24",
+  "patchFormatCorrection": "Normalized patch27 to LF after initial Linux/macOS bootstrap rejection; verified all27 display_text.c patches in an initialized isolated Git repository with core.autocrlf=false, matching maintained source."
 }
