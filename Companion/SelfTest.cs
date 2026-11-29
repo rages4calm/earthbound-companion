@@ -3,9 +3,11 @@ namespace EarthBoundCompanion;
 static class SelfTest {
  public static void Run(){
   var s=new Settings(){Width=-1,Height=9000,Keys=[1],Exp=500,Money=500,FastForward=500,QuickSlot=99};s.Validate();
-  if(s.Width!=640||s.Height!=4320||s.Keys.Length!=21||s.Exp!=16||s.Money!=16||s.FastForward!=16||s.QuickSlot!=4)throw new Exception("Settings bounds failed");
+  if(s.Width!=640||s.Height!=4320||s.Keys.Length!=Settings.ActionCount||s.Exp!=16||s.Money!=16||s.FastForward!=16||s.QuickSlot!=4)throw new Exception("Settings bounds failed");
   s.Preset("Classic");if(s.Aspect!=1||s.WideFov||s.InstantText||s.PresetIndex()!=1)throw new Exception("Classic preset failed");s.Preset("Enhanced");if(!s.WideFov||s.Filter!=1||s.Sprint!=1||s.PresetIndex()!=0)throw new Exception("Enhanced preset failed");s.NoDadCalls=true;if(s.PresetIndex()!=4)throw new Exception("Custom preset identification failed");s.NoDadCalls=false;
   foreach(var k in new[]{Keys.A,Keys.Z,Keys.Enter,Keys.F1,Keys.F12,Keys.Left,Keys.ShiftKey})if(Input.Scan(k)==0)throw new Exception("Key mapping failed "+k);
+  var legacy=new Settings{Keys=[..new Settings().Keys[..^1]],Buttons=[..new Settings().Buttons[..^1]]};legacy.Keys[0]=7;legacy.Validate();if(legacy.Keys.Length!=Settings.ActionCount||legacy.Keys[0]!=7||legacy.Keys[^1]!=16||legacy.Buttons[^1]!=-1)throw new Exception("Legacy binding migration failed");
+  var taken=new Settings{Keys=[..new Settings().Keys[..^1]]};taken.Keys[1]=16;taken.Validate();if(taken.Keys[^1]!=0)throw new Exception("Duplicate MSU key accepted");
   var copy=JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(s))!;if(copy.Keys[4]!=s.Keys[4])throw new Exception("Binding serialization failed");
   s.ShaderPreset="C:\\Shaders with spaces\\Warm.slangp";s.Validate();if(s.PresetIndex()!=4)throw new Exception("Shader custom preset identification failed");
   foreach(var bad in new[]{"preset\nvolume=0","preset\rtest","preset\0test",new string('é',512)}){var invalid=new Settings{ShaderPreset=bad};invalid.Validate();if(invalid.ShaderPreset!="")throw new Exception("Unsafe shader path accepted");}

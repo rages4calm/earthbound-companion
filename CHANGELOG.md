@@ -1,3 +1,7 @@
+# 1.0.30 / platform preview.40 - F1 settings and MSU-1 toggle
+
+F1 now hands the screen to the launcher, which opens in front of the game; after Apply the game returns to the front. When the game was started without the launcher, F1 resumes after three seconds instead of pausing indefinitely. Adds a bindable MSU-1 soundtrack toggle (default M, controller unbound) that switches soundtracks anywhere, matching Set Up. Existing key bindings are preserved. See [release notes](docs/RELEASE-1.0.30.md) for bounded verification scope.
+
 # 1.0.29 / platform preview.39 - Redux ticket-award crash
 
 Preserve the chosen recipient across Redux Keys-off conditional key-item awards. Fixes the `invalid char_id=0` crash at both ticket sellers without changing ordinary event-flag semantics, retail scripts, saves or item register conventions. The compiled award tails, courier regressions and native build pass; full purchase scenes were not verified. See docs/RELEASE-1.0.29.md for the bounded verification scope.

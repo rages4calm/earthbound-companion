@@ -21,8 +21,9 @@ public sealed class Settings {
  public bool NoHomesickness{get;set;}=true;public bool NoDadCalls{get;set;}
  public int Exp{get;set;}=1;public int Money{get;set;}=1;public int FastForward{get;set;}=3;
  public int QuickSlot{get;set;} public int Deadzone{get;set;}=8000;
- public int[] Keys{get;set;}=[40,29,22,225,27,26,40,229,82,81,80,79,43,63,64,68,66,69,60,58,6];
- public int[] Buttons{get;set;}=[6,1,3,2,0,10,6,4,11,12,13,14,-1,-1,-1,-1,-1,-1,-1,-1,8];
+ public const int ActionCount=22;
+ public int[] Keys{get;set;}=[40,29,22,225,27,26,40,229,82,81,80,79,43,63,64,68,66,69,60,58,6,16];
+ public int[] Buttons{get;set;}=[6,1,3,2,0,10,6,4,11,12,13,14,-1,-1,-1,-1,-1,-1,-1,-1,8,-1];
  public string AssetPack{get;set;}="";
  public string ContentHash{get;set;}="";
  public bool ReduxDevelopmentEnabled{get;set;}
@@ -64,8 +65,12 @@ public sealed class Settings {
   Width=Math.Clamp(Width,640,7680);Height=Math.Clamp(Height,480,4320);Filter=Math.Clamp(Filter,0,2);Aspect=Math.Clamp(Aspect,0,2);
   Volume=Math.Clamp(Volume,0,100);MusicVolume=Math.Clamp(MusicVolume,0,100);Sprint=Math.Clamp(Sprint,0,2);
   Exp=Math.Clamp(Exp,1,16);Money=Math.Clamp(Money,1,16);FastForward=Math.Clamp(FastForward,2,16);QuickSlot=Math.Clamp(QuickSlot,0,4);Deadzone=Math.Clamp(Deadzone,2000,30000);
-  var defaults=new Settings();if(Keys==null||Keys.Length!=21)Keys=defaults.Keys;if(Buttons==null||Buttons.Length!=21)Buttons=defaults.Buttons;
-  for(int i=0;i<21;i++){Keys[i]=Math.Clamp(Keys[i],0,511);Buttons[i]=Math.Clamp(Buttons[i],-1,16);}
+  var defaults=new Settings();
+  // Bindings saved before the MSU-1 toggle existed keep every choice; M is added unless already in use.
+  if(Keys!=null&&Keys.Length==ActionCount-1)Keys=[..Keys,Keys.Contains(defaults.Keys[^1])?0:defaults.Keys[^1]];
+  if(Buttons!=null&&Buttons.Length==ActionCount-1)Buttons=[..Buttons,defaults.Buttons[^1]];
+  if(Keys==null||Keys.Length!=ActionCount)Keys=defaults.Keys;if(Buttons==null||Buttons.Length!=ActionCount)Buttons=defaults.Buttons;
+  for(int i=0;i<ActionCount;i++){Keys[i]=Math.Clamp(Keys[i],0,511);Buttons[i]=Math.Clamp(Buttons[i],-1,16);}
  }
  public void ReadEngine(){
   if(!File.Exists(PathTo("settings.dat")))return;var b=File.ReadAllBytes(PathTo("settings.dat"));
@@ -88,7 +93,7 @@ public sealed class Settings {
   var ini=new StringBuilder($"# Managed by EarthBound Companion\ncompanion=1\nwidth={Width}\nheight={Height}\nfullscreen={(Fullscreen?1:0)}\ninteger_scale={(IntegerScale?1:0)}\nfilter={Filter}\nvolume={Volume}\nmusic_volume={MusicVolume}\ninstant_text={(InstantText?1:0)}\npress_skip_text={(PressSkipText?1:0)}\npause_unfocused={(PauseUnfocused?1:0)}\ndisable_cinematic_letterbox={(CinematicLetterbox?0:1)}\nno_homesickness={(NoHomesickness?1:0)}\nno_dad_calls={(NoDadCalls?1:0)}\nexp_multiplier={Exp}\nmoney_multiplier={Money}\nfast_forward_multiplier={FastForward}\nquick_slot={QuickSlot}\ndeadzone={Deadzone}\nmsu_dir={Path.GetFullPath(Path.Combine(Root,"msu"))}\n");
   ini.AppendLine($"shader_preset={ShaderPreset}");
   ini.AppendLine($"achievement_sound={(AchievementSound?1:0)}");
-  for(int i=0;i<21;i++)ini.AppendLine($"key.{i}={Keys[i]}\nbutton.{i}={Buttons[i]}");
+  for(int i=0;i<ActionCount;i++)ini.AppendLine($"key.{i}={Keys[i]}\nbutton.{i}={Buttons[i]}");
   Atomic(Path.Combine(directory,"earthbound.ini"),Encoding.UTF8.GetBytes(ini.ToString()));
  }
  public static string Backup(bool saves,string? session=null){

@@ -41,7 +41,7 @@ public sealed partial class MainView : UserControl {
   var activePage=new ContentControl{Content=pages[0]};section.SelectionChanged+=(_,_)=>{if(section.SelectedIndex>=0)activePage.Content=pages[section.SelectedIndex];};content.Children.Add(activePage);
   content.Children.Add(status);Content=new ScrollViewer{Content=content};
   status.Text=$"Data folder: {Settings.Root}\nWindows installations are not imported or modified.";
-  settingsMonitor.Tick+=(_,_)=>{if(!gameRunning||!File.Exists(Settings.PathTo("settings.request"))){requestSeen=false;return;}if(requestSeen)return;requestSeen=true;settings.ReadEngine();Refresh();status.Text="Game paused for settings. Save settings to resume.";if(TopLevel.GetTopLevel(this) is Window window){window.Show();window.Activate();}};
+  settingsMonitor.Tick+=(_,_)=>{if(!gameRunning||!File.Exists(Settings.PathTo("settings.request"))){requestSeen=false;return;}if(requestSeen)return;requestSeen=true;try{File.Delete(Settings.PathTo("settings.request"));}catch(IOException){}settings.ReadEngine();Refresh();status.Text="Game paused for settings. Save settings to resume.";if(TopLevel.GetTopLevel(this) is Window window){window.Show();window.Activate();}};
   settingsMonitor.Start();DetachedFromVisualTree+=(_,_)=>settingsMonitor.Stop();
 
  }
@@ -113,7 +113,7 @@ public sealed partial class MainView : UserControl {
  StackPanel Controls(){var p=Page();p.Children.Add(Text("SDL keyboard scancodes and controller button IDs match the Windows game's configuration. Keyboard: Enter confirm, Z cancel, arrows move, Left Shift sprint, Tab toggles fast-forward, F6/F7 save/load. The controller fast-forward binding works while held; release to return to normal speed. Controller IDs 15 and 16 are L2/LT and R2/RT. Controllers are read by the game."));
   if(mobileLaunch!=null){Check(p,"Show touch controls",()=>settings.ShowTouchControls,v=>settings.ShowTouchControls=v);p.Children.Add(Text("Turn this off when using a handheld's built-in controls or a controller. Android Back reveals the touch buttons temporarily so you can reach Settings. Save settings / return to game applies your choice."));}
   Check(p,"Nintendo face-button labels",()=>settings.NintendoFaceLabels,v=>settings.NintendoFaceLabels=v);Number(p,"Stick deadzone",2000,30000,()=>settings.Deadzone,v=>settings.Deadzone=v);
-  string[] names=["A","B","X","Y","L","R","Start","Select","Up","Down","Left","Right","Fast-forward","Save","Load","Fullscreen","Pause","Screenshot","FPS","Settings","Zoom"];
+  string[] names=["A","B","X","Y","L","R","Start","Select","Up","Down","Left","Right","Fast-forward","Save","Load","Fullscreen","Pause","Screenshot","FPS","Settings","Zoom","MSU-1 toggle"];
   for(int i=0;i<names.Length;i++){int n=i;Number(p,names[i]+" keyboard scancode",0,511,()=>settings.Keys[n],v=>settings.Keys[n]=v);Number(p,names[i]+" controller button (-1 disables)",-1,16,()=>settings.Buttons[n],v=>settings.Buttons[n]=v);}return p;
  }
  StackPanel Shuffle(){var p=Page();p.Children.Add(Text("Same Story Shuffle v4 recipes, progression rules and separate seed saves as Windows. Select a game mode before generating a seed."));var seed=new TextBox{Watermark="Seed name"};p.Children.Add(seed);var mode=new ComboBox{ItemsSource=new[]{"Balanced","Surprise"},SelectedIndex=1};p.Children.Add(mode);var options=new List<CheckBox>();foreach(var name in new[]{"Gifts","Shops","Enemy stats","Enemy drops","Wild encounters"}){var c=new CheckBox{Content=name,IsChecked=true};options.Add(c);p.Children.Add(c);}

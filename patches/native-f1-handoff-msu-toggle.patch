@@ -1,0 +1,214 @@
+diff --git a/port/unix/platform/sdl2_input.c b/port/unix/platform/sdl2_input.c
+index 8a49d8a5..e60d48a7 100644
+--- a/port/unix/platform/sdl2_input.c
++++ b/port/unix/platform/sdl2_input.c
+@@ -22,6 +22,38 @@ static SDL_GameController *controller;
+ static SDL_JoystickID controller_id = -1;
+ static bool focused = true;
+ static bool focus_paused, focus_previous_pause;
++void platform_video_raise_window(void);
++#ifndef __ANDROID__
++#ifdef _WIN32
++__declspec(dllimport) int __stdcall AllowSetForegroundWindow(unsigned long process_id);
++#endif
++/* F1 pauses and asks the Companion launcher for its settings window. If no
++ * launcher takes the request (the game was started on its own), resume rather
++ * than staying paused behind a window that will never appear. */
++#define SETTINGS_REQUEST_TIMEOUT_MS 3000u
++static bool settings_request_pending;
++static uint64_t settings_request_time;
++static void settings_request_check(uint64_t now) {
++    if (!settings_request_pending)
++        return;
++    FILE *f = fopen("settings.request", "rb");
++    if (!f) {
++        settings_request_pending = false; /* the launcher took it */
++        return;
++    }
++    fclose(f);
++    if (now - settings_request_time < SETTINGS_REQUEST_TIMEOUT_MS)
++        return;
++    remove("settings.request");
++    settings_request_pending = false;
++    if (focus_paused)
++        focus_previous_pause = false;
++    else
++        pc_paused = false;
++    fprintf(stderr, "Settings: no Companion launcher answered F1; resuming. "
++                    "Open EarthBound Companion to change settings.\n");
++}
++#endif
+ bool platform_headless = false, platform_skip_intro = false, platform_force_windowed = false;
+ int platform_max_frames;
+ static const uint16_t bits[12] = {PAD_A,     PAD_B,      PAD_X,  PAD_Y,    PAD_L,    PAD_R,
+@@ -100,6 +132,12 @@ void pc_reload_if_requested(void) {
+     /* Applied from the launcher while unfocused: resume on refocus. */
+     if (focus_paused) focus_previous_pause = false;
+     else pc_paused = false;
++#ifndef __ANDROID__
++    settings_request_pending = false;
++    /* The launcher grants foreground rights first; come back in front. */
++    if (!platform_headless)
++        platform_video_raise_window();
++#endif
+ }
+ static void assemble(void) {
+     pad = aux = 0;
+@@ -132,6 +170,8 @@ static void assemble(void) {
+             aux |= AUX_FPS_TOGGLE;
+         if (i == PC_ZOOM && held)
+             aux |= AUX_ZOOM_TOGGLE;
++        if (i == PC_MSU && held)
++            aux |= AUX_MSU_TOGGLE;
+         if (i == PC_FULLSCREEN && pressed) {
+             pc_options.fullscreen = !pc_options.fullscreen;
+             pc_video_apply();
+@@ -146,11 +186,19 @@ static void assemble(void) {
+         }
+         if (i == PC_SETTINGS && pressed) {
+             pc_paused = true;
++#if defined(_WIN32) && !defined(__ANDROID__)
++            /* The game holds the foreground; let the launcher take it, or
++             * Windows keeps the borderless game window on top of it. */
++            AllowSetForegroundWindow((unsigned long)-1);
++#endif
+             FILE *f = fopen("settings.request", "wb");
+             if (f)
+                 fclose(f);
+ #ifdef __ANDROID__
+             pc_mobile_open_settings();
++#else
++            settings_request_pending = true;
++            settings_request_time = SDL_GetTicks64();
+ #endif
+         }
+     }
+@@ -265,6 +313,9 @@ void platform_input_poll(void) {
+         buttons[16] = axes[SDL_CONTROLLER_AXIS_TRIGGERRIGHT] > 16000;
+     }
+     pc_reload_if_requested();
++#ifndef __ANDROID__
++    settings_request_check(SDL_GetTicks64());
++#endif
+     assemble();
+     if (replay) {
+         while (poll_frame >= replay_frame) {
+@@ -348,6 +399,39 @@ bool pc_input_selftest(void) {
+     ok = ok && pad == 0 && aux == 0;
+     game_process_fast_forward_input(aux, 0);
+     ok = ok && !game_is_fast_forward();
++    keys[pc_options.keys[PC_MSU]] = true;
++    assemble();
++    ok = ok && pc_options.keys[PC_MSU] == 16 && (aux & AUX_MSU_TOGGLE);
++    keys[pc_options.keys[PC_MSU]] = false;
++    assemble();
++    ok = ok && !(aux & AUX_MSU_TOGGLE);
++#ifndef __ANDROID__
++    /* F1 handoff: wait for the launcher, resume on our own if none answers,
++     * and keep waiting once a launcher has taken the request. */
++    {
++        int f1 = pc_options.keys[PC_SETTINGS];
++        bool f1_ok = true;
++        remove("settings.request");
++        pc_paused = false;
++        keys[f1] = true; assemble(); keys[f1] = false; assemble();
++        FILE *rq = fopen("settings.request", "rb");
++        f1_ok = rq && pc_paused && settings_request_pending;
++        if (rq) fclose(rq);
++        settings_request_check(settings_request_time + SETTINGS_REQUEST_TIMEOUT_MS - 1);
++        f1_ok = f1_ok && pc_paused && settings_request_pending;
++        settings_request_check(settings_request_time + SETTINGS_REQUEST_TIMEOUT_MS);
++        rq = fopen("settings.request", "rb");
++        f1_ok = f1_ok && !pc_paused && !settings_request_pending && !rq;
++        if (rq) fclose(rq);
++        keys[f1] = true; assemble(); keys[f1] = false; assemble();
++        remove("settings.request"); /* a launcher took it */
++        settings_request_check(settings_request_time + 10 * SETTINGS_REQUEST_TIMEOUT_MS);
++        f1_ok = f1_ok && pc_paused && !settings_request_pending;
++        pc_paused = false;
++        fprintf(stderr, "PC F1 launcher handoff / no-launcher resume: %s\n", f1_ok ? "PASS" : "FAIL");
++        ok = ok && f1_ok;
++    }
++#endif
+     platform_input_shutdown();
+     fprintf(stderr, "PC input remap / overlapping sources / deadzone / hotkey / focus-loss: %s\n",
+             ok ? "PASS" : "FAIL");
+diff --git a/port/unix/platform/sdl2_video.c b/port/unix/platform/sdl2_video.c
+index ceafcaa4..68114f89 100644
+--- a/port/unix/platform/sdl2_video.c
++++ b/port/unix/platform/sdl2_video.c
+@@ -1569,6 +1569,15 @@ void platform_video_set_static_screen(bool is_static_screen) {
+     static_screen = is_static_screen;
+ }
+ 
++/* Companion: return to the front after the launcher resumes the game. */
++void platform_video_raise_window(void) {
++    if (!window)
++        return;
++    if (SDL_GetWindowFlags(window) & SDL_WINDOW_MINIMIZED)
++        SDL_RestoreWindow(window);
++    SDL_RaiseWindow(window);
++}
++
+ void platform_video_set_vsync(bool enabled) {
+     /* Windows never has VSync engaged in the first place (see the _WIN32
+      * branch in platform_video_init()) -- the fast-forward toggle
+diff --git a/src/game_main.c b/src/game_main.c
+index 55bb0b4d..9d0ca400 100644
+--- a/src/game_main.c
++++ b/src/game_main.c
+@@ -646,6 +646,14 @@ void host_process_frame(void) {
+ 
+     if (aux_new & AUX_FPS_TOGGLE)
+         show_fps = !show_fps;
++    /* Companion: the same MSU-1 switch as Set Up's Sound row, usable anywhere
++     * (battles and cutscenes too). The current track restarts in the other
++     * soundtrack. Without an installed pack it does nothing, like Set Up. */
++    if ((aux_new & AUX_MSU_TOGGLE) && platform_audio_msu_is_loaded()) {
++        engine_hq_audio = (uint8_t)((engine_hq_audio + 1) % HQ_AUDIO_COUNT);
++        settings_save();
++        audio_resync_after_load();
++    }
+     /* R3 wide-FOV zoom toggle. Originally gated on "GAME_MODE_OVERWORLD is
+      * the exact top of the mode stack," which sounded right but wasn't:
+      * nearly every ordinary interaction (talking to an NPC, checking a
+diff --git a/src/platform/pc_options.c b/src/platform/pc_options.c
+index b5837661..121a9934 100644
+--- a/src/platform/pc_options.c
++++ b/src/platform/pc_options.c
+@@ -21,9 +21,9 @@ void pc_options_defaults(void) {
+     pc_options.achievement_sound = 1;
+     pc_options.deadzone = 8000;
+     const int keys[PC_ACTIONS] = {40, 29, 22, 225, 27, 26, 40, 229, 82, 81, 80,
+-                                  79, 43, 63, 64,  68, 66, 69, 60,  58, 6};
++                                  79, 43, 63, 64,  68, 66, 69, 60,  58, 6, 16};
+     const int buttons[PC_ACTIONS] = {6,  1,  3,  2,  0,  10, 6,  4,  11, 12, 13,
+-                                     14, -1, -1, -1, -1, -1, -1, -1, -1, 8};
++                                     14, -1, -1, -1, -1, -1, -1, -1, -1, 8, -1};
+     memcpy(pc_options.keys, keys, sizeof(keys));
+     memcpy(pc_options.buttons, buttons, sizeof(buttons));
+     strcpy(pc_options.msu_dir, "msu");
+diff --git a/src/platform/pc_options.h b/src/platform/pc_options.h
+index 1eed6975..0ea13de7 100644
+--- a/src/platform/pc_options.h
++++ b/src/platform/pc_options.h
+@@ -25,6 +25,7 @@ enum {
+     PC_FPS,
+     PC_SETTINGS,
+     PC_ZOOM,
++    PC_MSU, /* toggle the MSU-1 soundtrack */
+     PC_ACTIONS
+ };
+ typedef struct {
+diff --git a/src/platform/platform.h b/src/platform/platform.h
+index 47b9b676..64f057d8 100644
+--- a/src/platform/platform.h
++++ b/src/platform/platform.h
+@@ -188,6 +188,7 @@ void platform_log_set_enabled(bool enabled);
+ #define AUX_ZOOM_TOGGLE  (1 << 3)   /* R3: cycle the overworld FOV/zoom mode (see game_main.c) */
+ #define AUX_FAST_FORWARD (1 << 4)   /* Tab: toggle configured fast-forward */
+ #define AUX_FAST_FORWARD_HOLD (1 << 10) /* controller: fast-forward only while held */
++#define AUX_MSU_TOGGLE   (1 << 11)  /* M: toggle the MSU-1 soundtrack (any mode) */
+ #define AUX_DEBUG_TOGGLE (1 << 5)   /* `: toggle debug mode */
+ #define AUX_SAVESTATE    (1 << 6)   /* F6: request a torn-safe savestate capture */
+ #define AUX_LOAD_STATE   (1 << 7)   /* F7: restore the last savestate */

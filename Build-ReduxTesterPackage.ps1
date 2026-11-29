@@ -1,4 +1,4 @@
-param([string]$Version='1.0.29', [string]$NativeExePath='', [string]$ReduxHelperPath='', [string]$OriginalHelperPath='', [string]$ShaderRuntimePath='', [string]$WorkspaceRoot=$PSScriptRoot, [string]$PythonExe='')
+param([string]$Version='1.0.30', [string]$NativeExePath='', [string]$ReduxHelperPath='', [string]$OriginalHelperPath='', [string]$ShaderRuntimePath='', [string]$WorkspaceRoot=$PSScriptRoot, [string]$PythonExe='')
 $ErrorActionPreference='Stop'
 $isOfficial=$Version -match '^\d+\.\d+\.\d+$'
 $projectRoot=[IO.Path]::GetFullPath($WorkspaceRoot)
@@ -64,7 +64,7 @@ No game files are uploaded. MSU files download during setup; missing tracks
 fall back to the converted SPC soundtrack.
 
 F1 settings | F6 save | F7 load | F9 pause | F11 fullscreen
-F12 screenshot | Tab fast-forward
+F12 screenshot | Tab fast-forward | M soundtrack
 
 Credits, source and development updates:
 https://github.com/rages4calm/earthbound-companion
@@ -92,7 +92,7 @@ No game files are uploaded. MSU files download during setup; missing tracks
 fall back to the converted SPC soundtrack.
 
 F1 settings | F6 save | F7 load | F9 pause | F11 fullscreen
-F12 screenshot | Tab fast-forward | Hold the bound controller button to fast-forward
+F12 screenshot | Tab fast-forward | M soundtrack | Hold the bound controller button to fast-forward
 
 Credits, source and bug reports:
 https://github.com/rages4calm/earthbound-companion
