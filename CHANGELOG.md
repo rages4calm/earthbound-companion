@@ -1,3 +1,7 @@
+# 1.0.32 / platform preview.42 - dialogue layout and stability
+
+Talk to and Check close the command menu, money and HP/PP windows before the dialogue opens, so the box no longer hides half the widened menu. Clicking the current launcher tab no longer rebuilds it. SDL RawInput controllers are disabled when the game runs without a window, fixing a window-object leak (about 250 per second) in headless and hidden-window runs; normal play is unchanged. See [release notes](docs/RELEASE-1.0.32.md).
+
 # 1.0.31 / platform preview.41 - RetroAchievements
 
 Sign in to RetroAchievements in the launcher and earn the official EarthBound set while playing Original, in Casual mode: the main set plus the Camera Shy, Rare Drops and Low Level Run subsets. The game evaluates the set with rcheevos against a virtual SNES memory built from its own state. Replaces the earlier 46 built-in achievements (their files are left in place). Fixes a crash during dialogue word-wrap caused by a misaligned text buffer, and records the music track even without an audio device. Windows logs a stack trace to game.log if the game crashes. See [release notes](docs/RELEASE-1.0.31.md).

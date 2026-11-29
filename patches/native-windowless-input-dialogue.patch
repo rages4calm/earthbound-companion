@@ -1,0 +1,93 @@
+diff --git a/port/unix/main.c b/port/unix/main.c
+index a8089a86..2e73e5f2 100644
+--- a/port/unix/main.c
++++ b/port/unix/main.c
+@@ -470,6 +470,7 @@ int main(int argc, char *argv[]) {
+     bool load_state_at_boot = false; /* --load-state: resume from savestate.bin.0/.1 in CWD instead of a fresh boot */
+     int dump_flags_frame = -1; /* --dump-flags N: print a hardcoded event-flag debug list on frame N */
+     int dump_frame = -1; /* --dump-frame N: write screenshot.bmp (final windowed output) on frame N, then continue */
++    int dump_every = 0;  /* --dump-every N: development review, screenshots/review-<frame>.bmp every N frames */
+     const char *log_file_path = NULL; /* --log-file PATH: redirect stdout+stderr there (no terminal when launched via desktop icon) */
+ #ifdef EB_ENABLE_AUDIO
+     const char *msu_dir = NULL;   /* --msu-dir PATH: directory containing <name>-N.pcm files */
+@@ -722,6 +723,8 @@ int main(int argc, char *argv[]) {
+         } else if (strcmp(argv[i], "--msu-name") == 0 && i + 1 < argc) {
+             msu_name = argv[++i];
+ #endif
++        } else if (strcmp(argv[i], "--dump-every") == 0 && i + 1 < argc) {
++            dump_every = atoi(argv[++i]);
+         } else if (strcmp(argv[i], "--dump-frame") == 0 && i + 1 < argc) {
+             dump_frame = atoi(argv[++i]);
+         } else if (strcmp(argv[i], "--load-state") == 0) {
+@@ -1845,6 +1848,11 @@ int main(int argc, char *argv[]) {
+         }
+         if (dump_frame >= 0 && frame_num == dump_frame)
+             platform_video_request_screenshot("screenshot.bmp");
++        if (dump_every > 0 && frame_num > 0 && frame_num % dump_every == 0) {
++            char review[64];
++            snprintf(review, sizeof(review), "screenshots/review-%06d.bmp", frame_num);
++            platform_video_request_screenshot(review);
++        }
+         if(pc_paused) {platform_input_poll();ra_idle();SDL_Delay(16);continue;}
+         game_loop_step();
+         host_process_frame();
+diff --git a/port/unix/platform/sdl2_input.c b/port/unix/platform/sdl2_input.c
+index e60d48a7..13d4f15c 100644
+--- a/port/unix/platform/sdl2_input.c
++++ b/port/unix/platform/sdl2_input.c
+@@ -78,6 +78,18 @@ bool platform_input_init(void) {
+     poll_frame = replay_current = 0;
+     signal(SIGINT, signal_handler);
+     signal(SIGTERM, signal_handler);
++    /* Without a real window (headless runs, or the dummy/offscreen video
++     * drivers used by checks), SDL's RawInput controller backend on Windows
++     * leaks window-manager objects (about 250 a second) until the process
++     * reaches the 10,000 limit, starving the shared desktop heap and crashing
++     * Explorer and other apps. Those sessions need no controllers; a real
++     * window keeps RawInput (measured flat there). */
++    {
++        const char *video = SDL_GetCurrentVideoDriver();
++        if (platform_headless || !video || SDL_strcasecmp(video, "dummy") == 0 ||
++            SDL_strcasecmp(video, "offscreen") == 0)
++            SDL_SetHint(SDL_HINT_JOYSTICK_RAWINPUT, "0");
++    }
+     SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER);
+     for (int i = 0; i < SDL_NumJoysticks(); i++)
+         if (SDL_IsGameController(i)) {
+diff --git a/src/game/text.c b/src/game/text.c
+index e948f1a6..07475cd5 100644
+--- a/src/game/text.c
++++ b/src/game/text.c
+@@ -3050,6 +3050,16 @@ StepResult mode_step_key_items_menu(ModeState *ms) {
+     }
+ }
+ 
++/* Talk to / Check: the dialogue box opens where the widened command menu
++ * sits and covered its right column. Close the menu, money and HP/PP
++ * windows first (the pause menu closes them after the dialogue anyway),
++ * which also matches the original game's talk screen. */
++static void pm_clear_for_dialogue(void) {
++    hide_hppp_windows();
++    close_window(WINDOW_CARRIED_MONEY);
++    close_window(WINDOW_COMMAND_MENU);
++}
++
+ StepResult mode_step_pause_menu(ModeState *ms) {
+     PauseMenuState *st = &ms->pause_menu;
+ 
+@@ -3086,6 +3096,7 @@ StepResult mode_step_pause_menu(ModeState *ms) {
+                 uint32_t text_ptr = talk_to();
+                 if (text_ptr == 0)
+                     text_ptr = MSG_SYS_TALK_NO_TARGET;
++                pm_clear_for_dialogue();
+                 if (maternalbound_enabled()) create_window(WINDOW_TEXT_STANDARD);
+                 bool pushed;
+                 StepResult r = pm_push_text(st, PM_CLEANUP, text_ptr, &pushed);
+@@ -3141,6 +3152,7 @@ StepResult mode_step_pause_menu(ModeState *ms) {
+                 uint32_t text_ptr = check_action();
+                 if (text_ptr == 0)
+                     text_ptr = MSG_SYS_NOTHING_WRONG_HERE;
++                pm_clear_for_dialogue();
+                 if (maternalbound_enabled()) create_window(WINDOW_TEXT_STANDARD);
+                 bool pushed;
+                 StepResult r = pm_push_text(st, PM_CLEANUP, text_ptr, &pushed);

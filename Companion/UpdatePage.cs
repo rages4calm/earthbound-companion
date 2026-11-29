@@ -6,7 +6,7 @@ sealed partial class MainForm {
  Button? updateNotice;
  UpdateCheck? availableUpdate;
  void InitializeUpdates(string[] args) {
-  updateNotice=Theme.Button("Updates",()=>ShowPage("Updates"));updateNotice.AutoSize=false;updateNotice.MinimumSize=new Size(166,44);updateNotice.Size=new Size(166,44);updateNotice.Margin=new Padding(0,0,0,8);updateNotice.AccessibleName="Check for updates";
+  updateNotice=Theme.Button("Updates",()=>OpenTab("Updates"));updateNotice.AutoSize=false;updateNotice.MinimumSize=new Size(166,44);updateNotice.Size=new Size(166,44);updateNotice.Margin=new Padding(0,0,0,8);updateNotice.AccessibleName="Check for updates";
   nav.Controls.Add(updateNotice);nav.Controls.SetChildIndex(updateNotice,3);
   Shown+=async(_,_)=>{
    if(captureMode||args.Contains("--layout-check"))return;
