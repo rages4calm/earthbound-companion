@@ -1,0 +1,138 @@
+{
+  "passed": true,
+  "windows": {
+    "tag": "v1.0.31",
+    "latest": true,
+    "buildRun": 46318503844,
+    "buildCommit": "a2973a4",
+    "nativeSHA256": "ef66c62fd2dff8e5ec27199b5fb63084145c3839469377c7e21285bfb398b831",
+    "zip": {
+      "sha256": "6d9de6f1486e47fcfc7502808185628ef54698f0b0dc2f6a50a2649b8ffaf8f9",
+      "size": 129375698,
+      "files": 54,
+      "integrity": true,
+      "nativeMatchesTestedCandidate": true,
+      "privatePayloadsAbsent": true
+    },
+    "packagedUpdater": {
+      "ciPassed": true,
+      "localRunsPassed": 3
+    }
+  },
+  "ports": {
+    "tag": "v0.5.0-ports-preview.41",
+    "prerelease": true,
+    "buildRun": 46317324618,
+    "buildCommit": "3084525",
+    "publisherRun": 46318732036,
+    "uploadDigestChecks": [
+      {
+        "name": "EarthBound-Companion-android-arm64-preview.apk",
+        "size": 66604476,
+        "digest": "sha256:f60e5dfa60865b5642cb7b0cba85a0fdea87e1e56763856bbf77070a99f8bb8d"
+      },
+      {
+        "name": "EarthBound-Companion-android-x64-preview.apk",
+        "size": 67648846,
+        "digest": "sha256:cf8c2cf81db9985e3ecbd095c938b8944bb31aa95909145adbfe12058e76e15c"
+      },
+      {
+        "name": "EarthBound-Companion-linux-x64-preview.tar.gz",
+        "size": 125562355,
+        "digest": "sha256:008c17137c394963199858314d36def7f3a352e9d519b07169b27d65376de17f"
+      },
+      {
+        "name": "EarthBound-Companion-osx-arm64-preview.tar.gz",
+        "size": 88794173,
+        "digest": "sha256:529027e6b44b1fe9378d467e3d6fb62306f02636292c509a1bace2cfe6bf18ec"
+      },
+      {
+        "name": "EarthBound-Companion-osx-x64-preview.tar.gz",
+        "size": 93535017,
+        "digest": "sha256:8f89ac67c5e366af64ae957179bcde9ea84091697537d7c59088bd429421205e"
+      }
+    ],
+    "note": "Built from 3084525; a2973a4 only adds the Windows file-lock retry in the updater and release-note text."
+  },
+  "platformJobs": [
+    {
+      "name": "desktop (ubuntu-24.04, linux-x64)",
+      "conclusion": "success"
+    },
+    {
+      "name": "desktop (macos-15, osx-arm64)",
+      "conclusion": "success"
+    },
+    {
+      "name": "android",
+      "conclusion": "success"
+    },
+    {
+      "name": "desktop (macos-15-intel, osx-x64)",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-guard",
+      "conclusion": "success"
+    }
+  ],
+  "anonymousDownloads200": 6,
+  "supersededRuns": [
+    {
+      "id": 46317264937,
+      "reason": "Cancelled: started on c3f7178, which held only the removals because a git add failed."
+    },
+    {
+      "id": 46317267410,
+      "reason": "Cancelled: same partial commit."
+    },
+    {
+      "id": 46317321829,
+      "status": "failure",
+      "reason": "Packaged updater: 'Access to the path is denied' replacing EarthBound Companion.exe. Fixed in a2973a4 with a 15 s lock retry; the local packaged test then passed 3 of 3."
+    }
+  ],
+  "nativePatches": 29,
+  "newPatch": "native-retroachievements.patch",
+  "retroAchievements": {
+    "rcheevos": "v12.5.0 1433173220a7eaede6a9ed7a18e94117be1821e0",
+    "gameId": 264,
+    "hash": "a864b2e5c141d2dec1c4cbed75a42a85",
+    "officialAchievements": 163,
+    "sets": {
+      "main": 106,
+      "Camera Shy": 9,
+      "Rare Drops": 21,
+      "Low Level Run": 27
+    },
+    "checks": {
+      "addressTranslationSelftest": "PASS in --selftest-pc (with and without rcheevos)",
+      "allSetAddressesTranslated": true,
+      "spectatorLogin": "owner account: signed in, game 264 identified, all four sets active, nothing submitted, token absent from log",
+      "checkpointSaves": "32 saves: no crashes, no false unlocks; values match code notes",
+      "realTrigger": "These Are Free, Right? (8269) when Ness ate Jar of hot sauce, Summers save",
+      "individuallyTriggered": 1
+    }
+  },
+  "fixes": {
+    "vwfBufferAlignment": "4-byte definition vs default 16-byte assumption; crashed dialogue word-wrap in optimised builds; four crashing input patterns pass after fix",
+    "musicWithoutAudio": "change_music records the track without an audio device",
+    "crashLog": "Windows stack trace to game.log"
+  },
+  "issuesRepliedAndClosed": [
+    {
+      "issue": 24,
+      "comment": "https://github.com/rages4calm/earthbound-companion/issues/24#issuecomment-7263830157",
+      "state": "CLOSED"
+    }
+  ],
+  "ownerInstallationsUpdated": {
+    "count": 2,
+    "payloadFilesVerifiedEach": 54,
+    "nonPackageFilesUnchanged": [
+      293,
+      42
+    ]
+  },
+  "fullCampaignVerified": false
+}
