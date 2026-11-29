@@ -219,8 +219,18 @@ public static partial class UpdateService {
         // A fresh inode also avoids macOS reusing a cached signature for a
         // previously executed Mach-O file at this path.
         string temporary=Path.Combine(Path.GetDirectoryName(destination)!,"."+Path.GetFileName(destination)+".update-"+Guid.NewGuid().ToString("N"));
-        try{File.Copy(source,temporary,false);CopyMode(source,temporary);File.Move(temporary,destination,true);}
+        try{File.Copy(source,temporary,false);CopyMode(source,temporary);MoveWhenReleased(temporary,destination);}
         finally{TryDelete(temporary);}
+    }
+    // Windows can keep an executable locked for a moment after its process exits,
+    // and antivirus scanners briefly hold newly written files. Retry a sharing
+    // or access failure for up to 15 seconds before treating it as real.
+    internal static void MoveWhenReleased(string source,string destination,int timeoutMs=15000) {
+        var clock=Stopwatch.StartNew();
+        for(int delay=50;;delay=Math.Min(delay*2,1000)) {
+            try{File.Move(source,destination,true);return;}
+            catch(Exception e) when((e is IOException||e is UnauthorizedAccessException)&&clock.ElapsedMilliseconds<timeoutMs){Thread.Sleep(delay);}
+        }
     }
     static void CopyMode(string source,string target){if(!OperatingSystem.IsWindows())File.SetUnixFileMode(target,File.GetUnixFileMode(source));}
     public static string? FinishPending(string install) {

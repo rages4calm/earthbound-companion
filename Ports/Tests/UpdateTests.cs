@@ -76,7 +76,24 @@ static class UpdateTests {
   string download=Path.Combine(root,"download.zip");await UpdateService.DownloadAsync(release,download,client:client);Check(Hash(download).Equals(digest,StringComparison.OrdinalIgnoreCase),"download SHA256 verified");
   try{await UpdateService.DownloadAsync(release with {Zip=asset with {Sha256=new string('f',64)}},Path.Combine(root,"mismatch.zip"),client:client);throw new Exception("digest mismatch accepted");}catch(UpdateException){checks++;}
   Check(!File.Exists(Path.Combine(root,"mismatch.zip"))&&!File.Exists(Path.Combine(root,"mismatch.zip.partial")),"mismatched download removed");
-  Console.WriteLine($"Updater: {checks} checks passed (feed, archives, digest, preservation, rollback, cleanup).");
+  // A file briefly locked after its process exits (or by antivirus) is replaced
+  // once released; a lock that outlasts the timeout still fails.
+  string locked=Path.Combine(root,"locked-launcher.exe"),incoming=Path.Combine(root,"incoming.exe");
+  File.WriteAllText(locked,"old");File.WriteAllText(incoming,"new");
+  if(OperatingSystem.IsWindows()) {
+   var holder=new FileStream(locked,FileMode.Open,FileAccess.Read,FileShare.None);
+   var unlock=Task.Run(async()=>{await Task.Delay(700);holder.Dispose();});
+   UpdateService.MoveWhenReleased(incoming,locked);await unlock;
+   Check(File.ReadAllText(locked)=="new"&&!File.Exists(incoming),"briefly locked file replaced after release");
+   File.WriteAllText(incoming,"newer");
+   using(new FileStream(locked,FileMode.Open,FileAccess.Read,FileShare.None))
+    try{UpdateService.MoveWhenReleased(incoming,locked,300);throw new Exception("Updater accepted a file that stayed locked");}
+    catch(Exception e) when(e is IOException||e is UnauthorizedAccessException){checks++;}
+  } else {
+   UpdateService.MoveWhenReleased(incoming,locked);
+   Check(File.ReadAllText(locked)=="new","replacement without a lock");
+  }
+  Console.WriteLine($"Updater: {checks} checks passed (feed, archives, digest, preservation, rollback, cleanup, lock retry).");
  }
  sealed class FixtureHttp(byte[] bytes):HttpMessageHandler {
   protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken cancel)=>Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK){RequestMessage=request,Content=new ByteArrayContent(bytes)});

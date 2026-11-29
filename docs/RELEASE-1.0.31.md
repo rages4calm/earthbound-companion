@@ -1,5 +1,11 @@
 # 1.0.31 / platform preview.41 - RetroAchievements
 
+## How to get it
+
+- **Windows 1.0.28 or later, Linux, macOS:** open the launcher, choose **Updates**, then **Install update**. This replaces the launcher too, so the new **Achievements** sign-in page appears after the launcher restarts. Saves, settings and game data are kept.
+- **Windows 1.0.27 or older:** these versions have no updater. Download 1.0.31 below once and extract it over your existing folder (or into a new one). Later updates can then use **Updates**.
+- **Android:** install the matching APK over the existing app. RetroAchievements is not available on Android yet.
+
 ## RetroAchievements
 
 - **Earn the official EarthBound set.** Choose **Achievements** in the launcher, sign in with your [retroachievements.org](https://retroachievements.org) account, and play Original EarthBound. The main set and its Camera Shy, Rare Drops and Low Level Run subsets load together: 163 achievements.
