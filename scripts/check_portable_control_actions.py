@@ -17,7 +17,7 @@ def validate(native_header, managed_ui, android_controls):
     if names is None:
         raise ValueError("Portable control labels not found")
     labels = json.loads(names[1])
-    aliases = {"PC_FAST": "Fast-forward", "PC_FPS": "FPS"}
+    aliases = {"PC_FAST": "Fast-forward", "PC_FPS": "FPS", "PC_MSU": "MSU-1 toggle"}
     expected = [aliases.get(name, name.removeprefix("PC_").title()) for name in actions]
     if labels != expected:
         raise ValueError(f"Portable labels differ from native action order: {labels} != {expected}")
