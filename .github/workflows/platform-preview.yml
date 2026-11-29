@@ -28,7 +28,6 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - run: dotnet build Companion/Companion.csproj -c Release
-      - run: python scripts/generate_achievement_catalog.py --check
       - run: dotnet run --project Ports/Tests/Companion.Portable.Tests.csproj -c Release
         if: github.event.inputs.build_only != 'true'
       - run: dotnet run --project Ports/Desktop/Companion.Portable.csproj -c Release -- --smoke-test "${{ runner.temp }}/launcher-smoke.png"
@@ -57,25 +56,17 @@ jobs:
           dotnet-version: '8.0.x'
       - name: Linux graphics build dependencies
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ninja-build libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxinerama-dev libgl1-mesa-dev libasound2-dev libpulse-dev libudev-dev xvfb
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxinerama-dev libgl1-mesa-dev libasound2-dev libpulse-dev libudev-dev libcurl4-openssl-dev xvfb
       - run: python scripts/prepare_port_sources.py --native native-source --sdl build/dependencies
       - run: python scripts/check_portable_control_actions.py --native-source native-source
         if: github.event.inputs.build_only != 'true'
-      - name: Verify shared achievement catalog and core
-        if: github.event.inputs.build_only != 'true'
-        shell: bash
-        run: |
-          python scripts/generate_achievement_catalog.py --check
-          cmake -S Achievements/Core -B build/achievements
-          cmake --build build/achievements
-          ctest --test-dir build/achievements --output-on-failure
       - name: Build SDL and native game without ROM
         shell: bash
         run: |
           cmake -S build/dependencies/SDL-5d249570393f7a37e037abf22cd6012a4cc56a71 -B build/sdl -DSDL_SHARED=OFF -DSDL_STATIC=ON -DSDL_TEST=OFF -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/build/sdl-install"
           cmake --build build/sdl --parallel 3
           cmake --install build/sdl
-          cmake -S native-source/port/unix -B build/native -DCMAKE_C_COMPILER=clang -DEB_RUNTIME_ASSETS=ON -DEB_ENABLE_VERIFY=OFF -DEB_ENABLE_AUDIO=ON -DEB_SDL2_STATIC_CONFIG_DIR="$PWD/build/sdl-install/lib/cmake/SDL2" -DCMAKE_BUILD_TYPE=Release
+          cmake -S native-source/port/unix -B build/native -DCMAKE_C_COMPILER=clang -DEB_RUNTIME_ASSETS=ON -DEB_ENABLE_VERIFY=OFF -DEB_ENABLE_AUDIO=ON -DEB_SDL2_STATIC_CONFIG_DIR="$PWD/build/sdl-install/lib/cmake/SDL2" -DEB_RCHEEVOS_DIR="$PWD/build/dependencies/rcheevos-1433173220a7eaede6a9ed7a18e94117be1821e0" -DCMAKE_BUILD_TYPE=Release
           cmake --build build/native --target earthbound --parallel 3
           if [ "${{ github.event.inputs.build_only }}" != "true" ]; then python scripts/check_launcher_contract.py --native build/native/earthbound; fi
       - run: dotnet run --project Ports/Tests/Companion.Portable.Tests.csproj -c Release
@@ -124,7 +115,8 @@ jobs:
           cp docs/PLATFORM-TESTING.md build/package/PLATFORM-TESTING.md
           cp native-source/src/vendor/lakesnes/LICENSE.txt build/package/LICENSE-LakeSnes.txt
           cp CREDITS.md UPSTREAM.md build/package/
-          cp docs/ACHIEVEMENTS.md build/package/
+          cp docs/RETROACHIEVEMENTS.md build/package/
+          cp build/dependencies/rcheevos-1433173220a7eaede6a9ed7a18e94117be1821e0/LICENSE build/package/LICENSE-rcheevos.txt
           cp -r Licenses build/package/
           cp build/dependencies/SDL-5d249570393f7a37e037abf22cd6012a4cc56a71/LICENSE.txt build/package/LICENSE-SDL2.txt
           if [ "${{ runner.os }}" = "macOS" ]; then

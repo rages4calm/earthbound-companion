@@ -6,7 +6,6 @@ using EarthBoundCompanion;
 string root=Path.Combine(Path.GetTempPath(),"eb-port-test-"+Guid.NewGuid().ToString("N"));
 Settings.OverrideRoot=root;
 Directory.CreateDirectory(Settings.BaseGame);
-Environment.SetEnvironmentVariable("COMPANION_ACHIEVEMENTS_DIR",Path.Combine(root,"Achievements"));
 void Require(bool condition,string message){if(!condition)throw new Exception(message);}
 // Synthetic support reports must retain real exceptions without attaching game data.
 Directory.CreateDirectory(Settings.User);
@@ -57,20 +56,21 @@ if(!OperatingSystem.IsWindows()) {
  } finally {Settings.OverrideRoot=root;Directory.Delete(parentLink);}
  Console.WriteLine("Unix data-root symlinks accepted; redirected profile children rejected.");
 }
-var achievementView=AchievementProfiles.Read("original");
-Require(achievementView.Entries.Count==46&&achievementView.Entries.All(e=>!e.Unlocked),"Missing profile should show full locked set");
-Require(achievementView.Entries.Select(e=>e.Id).Distinct().Count()==46&&achievementView.Entries.All(e=>AchievementProfiles.Categories.Contains(e.Category)),"Catalog IDs or categories invalid");
-Directory.CreateDirectory(AchievementProfiles.Root);
-string achievementFile=Path.Combine(AchievementProfiles.Root,"earthbound-original.json");
-File.WriteAllText(achievementFile,"""{"schema":1,"gameId":"earthbound","edition":"original","achievements":[{"id":"first-fight","progress":1,"unlockedAt":1700000000},{"id":"getting-the-hang","progress":3,"unlockedAt":0}]}""");
-achievementView=AchievementProfiles.Read("original");
-Require(achievementView.Entries.Count(e=>e.Unlocked)==1&&achievementView.Entries.Single(e=>e.Id=="getting-the-hang").Progress==3,"Native achievement profile not parsed correctly");
-Require(AchievementProfiles.Read("redux").Entries.All(e=>!e.Unlocked),"Edition progress leaked");
-File.WriteAllText(achievementFile,"""{"schema":2,"gameId":"earthbound","edition":"original","achievements":[]}""");
-string invalidAchievement=File.ReadAllText(achievementFile);
-Require(AchievementProfiles.Read("original").Message.Contains("left untouched")&&File.ReadAllText(achievementFile)==invalidAchievement,"Unsupported achievement profile was not protected");
-File.WriteAllText(achievementFile,"""{"schema":1,"gameId":"earthbound","edition":"original","achievements":[{"id":"first-fight","progress":1,"unlockedAt":0}]}""");
-Require(AchievementProfiles.Read("original").Message.Contains("left untouched"),"Invalid unlock consistency accepted");
+var signedIn=RetroAchievementsAccount.Parse("""{"Success":true,"User":"Ness","Token":"abcDEF123","Score":10}""",200);
+Require(signedIn.Ok&&signedIn.User=="Ness"&&signedIn.Token=="abcDEF123","RetroAchievements sign-in reply not parsed");
+var refused=RetroAchievementsAccount.Parse("""{"Success":false,"Error":"Invalid User/Password combination."}""",401);
+Require(!refused.Ok&&refused.Message.Contains("Invalid")&&refused.Token=="","RetroAchievements refusal not reported");
+Require(!RetroAchievementsAccount.Parse("not json",500).Ok,"Malformed RetroAchievements reply accepted");
+Require(!RetroAchievementsAccount.Parse("""{"Success":true,"User":"Ness","Token":"bad=token"}""",200).Ok,"Unsafe token accepted");
+var unsafeAccount=new Settings{RetroAchievements=true,RaUser="Ness",RaToken="x\nra_enabled=1"};unsafeAccount.Validate();
+Require(unsafeAccount.RaToken==""&&!unsafeAccount.RetroAchievements,"Unsafe stored token not cleared");
+var raAccount=new Settings{RetroAchievements=true,RaUser="Ness",RaToken="abcDEF123"};
+raAccount.WriteEngine(Settings.BaseGame);
+string raIni=File.ReadAllText(Settings.PathTo("earthbound.ini"));
+Require(raIni.Contains("ra_enabled=1")&&raIni.Contains("ra_user=Ness")&&raIni.Contains("ra_token=abcDEF123"),"RetroAchievements account missing from Original configuration");
+raAccount.ReduxDevelopmentEnabled=true;raAccount.WriteEngine(Settings.BaseGame);
+raIni=File.ReadAllText(Settings.PathTo("earthbound.ini"));
+Require(raIni.Contains("ra_enabled=0")&&!raIni.Contains("ra_token"),"RetroAchievements enabled for Redux");
 var settings=new Settings{Width=2560,Height=1440,Sprint=2,Aspect=2,ShaderPreset="abc\ndef",AchievementSound=false};
 settings.WriteEngine(Settings.BaseGame);
 byte[] binary=File.ReadAllBytes(Settings.PathTo("settings.dat"));

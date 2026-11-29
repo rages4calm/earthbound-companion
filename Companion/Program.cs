@@ -106,7 +106,7 @@ sealed partial class MainForm : Form {
   ("Movement & assists","Set sprint, quick dialogue, homesickness, reminder calls, battle rewards and your quick-save bank."),
   ("Keyboard & gamepad","Rebind keyboard and controller inputs, tune the left-stick deadzone and choose controller face labels."),
   ("Packs & save backups","Import or export settings profiles, choose compatible native asset packs and back up or restore saves."),
-  ("Local progress","View starter achievements and turn tracking on or off for the next game session.")];
+  ("RetroAchievements","Sign in to RetroAchievements and earn the official EarthBound set while playing Original.")];
  public MainForm(string[] args){
   SuspendLayout();
   AppIcon.Apply(this);
@@ -198,7 +198,7 @@ sealed partial class MainForm : Form {
   Check("MSU soundtrack","Use the installed fan soundtrack; missing tracks fall back to SPC audio.",settings.HqAudio,v=>settings.HqAudio=v);
   Slider("Master volume","Music and sound effects.",settings.Volume,100,v=>settings.Volume=v);
   Slider("MSU music volume","Balance the upgraded soundtrack against game sound effects.",settings.MusicVolume,100,v=>settings.MusicVolume=v);
-  Check("Achievement unlock sound","Play a short chime for newly earned achievements. Existing progress loads silently.",settings.AchievementSound,v=>settings.AchievementSound=v);
+  Check("Achievement unlock sound","Play a short chime when a RetroAchievements unlock appears.",settings.AchievementSound,v=>settings.AchievementSound=v);
   Section("Installed soundtrack");page.Controls.Add(Theme.Text("EarthBound MSU-1 fan pack",15));
   int count=Directory.Exists(Path.Combine(Settings.Root,"msu"))?Directory.GetFiles(Path.Combine(Settings.Root,"msu"),"*.pcm").Length:0;
   page.Controls.Add(Theme.Text($"{count} PCM tracks · 44.1 kHz stereo\nLoop points, one-shot jingles and music fades are handled natively.",11,Theme.Muted));

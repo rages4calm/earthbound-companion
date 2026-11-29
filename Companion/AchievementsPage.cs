@@ -2,24 +2,34 @@
 namespace EarthBoundCompanion;
 
 sealed partial class MainForm {
- int achievementEdition;
- int achievementCategory;
+ string draftRaUser="";
+ bool raSigningIn;
  void AchievementsPage() {
-  Header("A journey worth remembering.","46 achievements from Onett to the ending. Earned achievements stay unlocked when you reload a save.");
-  page.Controls.Add(Theme.Text("In the game: open the command menu, choose Set Up, then Achievements. Gold stars show earned entries. Use Up/Down to select, Left/Right to change pages, and B/Select to go back. Unlock sounds can be switched off under Audio.",11,Theme.Muted));
-  Check("Track achievements","Local progress and in-game notifications. Changes apply the next time you launch the game.",settings.AchievementsEnabled,v=>settings.AchievementsEnabled=v);
-  Choice("Game edition","Each edition has its own progress. Story Shuffle progress is shared across seeds.",AchievementProfiles.EditionLabels,achievementEdition,i=>{achievementEdition=i;ShowPage("Achievements");});
-  Choice("Show","Browse the full set or choose a category.",AchievementProfiles.Categories,achievementCategory,i=>{achievementCategory=i;ShowPage("Achievements");});
-  var view=AchievementProfiles.Read(AchievementProfiles.Editions[achievementEdition]);
-  page.Controls.Add(Theme.Text(view.Message,11,Theme.Gold));
-  foreach(var entry in view.Entries.Where(e=>achievementCategory==0||e.Category==AchievementProfiles.Categories[achievementCategory])) {
-   var card=new TableLayoutPanel{Height=94,ColumnCount=1,RowCount=3,Padding=new Padding(14,10,14,8),Margin=new Padding(0,6,0,6),BackColor=Theme.Surface};
-   card.RowStyles.Add(new RowStyle(SizeType.Absolute,26));card.RowStyles.Add(new RowStyle(SizeType.Absolute,24));card.RowStyles.Add(new RowStyle(SizeType.Percent,100));
-   var title=Theme.Text(entry.Title,12,entry.Unlocked?Theme.Gold:Theme.Ink);title.Font=Theme.Font(12,FontStyle.Bold);card.Controls.Add(title);
-   card.Controls.Add(Theme.Text(entry.Description,10,Theme.Muted));card.Controls.Add(Theme.Text(entry.Status,10,entry.Unlocked?Theme.Green:Theme.Muted));page.Controls.Add(card);
+  Header("RetroAchievements.","Earn the official EarthBound set on retroachievements.org while you play Original EarthBound.");
+  bool signedIn=settings.RaToken.Length>0;
+  if(signedIn) {
+   var who=Theme.Text($"Signed in as {settings.RaUser}",13,Theme.Gold);who.Font=Theme.Font(13,FontStyle.Bold);page.Controls.Add(who);
+   Check("Use RetroAchievements","Load the EarthBound set when you play Original. Changes apply the next time the game starts.",settings.RetroAchievements,v=>settings.RetroAchievements=v);
+   Actions(Theme.Button("Sign out",()=>{settings.RaUser="";settings.RaToken="";settings.RetroAchievements=false;Try(()=>settings.Save());ShowPage("Achievements");Notify("Signed out of RetroAchievements.");}));
+  } else {
+   var user=new TextBox{Text=draftRaUser,MaxLength=63,BackColor=Theme.Surface,ForeColor=Theme.Ink,Font=Theme.Font(12),BorderStyle=BorderStyle.FixedSingle,AccessibleName="RetroAchievements username",Enabled=!raSigningIn};
+   user.TextChanged+=(_,_)=>draftRaUser=user.Text;
+   Row("Username","Your retroachievements.org account name.",user);
+   var password=new TextBox{UseSystemPasswordChar=true,MaxLength=256,BackColor=Theme.Surface,ForeColor=Theme.Ink,Font=Theme.Font(12),BorderStyle=BorderStyle.FixedSingle,AccessibleName="RetroAchievements password",Enabled=!raSigningIn};
+   Row("Password","Sent once to retroachievements.org to get a sign-in token. The password itself is never saved.",password);
+   async void SignIn(){
+    if(raSigningIn)return;
+    raSigningIn=true;Notify("Signing in to RetroAchievements...");
+    var result=await RetroAchievementsAccount.SignInAsync(user.Text,password.Text);
+    password.Text="";raSigningIn=false;
+    if(result.Ok){settings.RaUser=result.User;settings.RaToken=result.Token;settings.RetroAchievements=true;Try(()=>settings.Save());draftRaUser="";}
+    ShowPage("Achievements");Notify(result.Message,!result.Ok);
+   }
+   password.KeyDown+=(_,e)=>{if(e.KeyCode==Keys.Enter){e.Handled=e.SuppressKeyPress=true;SignIn();}};
+   Actions(Theme.Button(raSigningIn?"Signing in...":"Sign in",SignIn,true),Theme.Button("Create an account",()=>Try(()=>System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://retroachievements.org/createaccount.php"){UseShellExecute=true}))));
   }
-  Actions(Theme.Button("Refresh progress",()=>ShowPage("Achievements")));
-  var location=Theme.Text($"Saved locally: {AchievementProfiles.Root}",9,Theme.Muted);location.MaximumSize=new Size(660,0);page.Controls.Add(location);
-  page.Controls.Add(Theme.Text("Standalone achievements with original names. No account or server is needed. Cheats and replayed battles are allowed.",10,Theme.Muted));
+  Section("How it works");
+  page.Controls.Add(Theme.Text("Only Original EarthBound has a RetroAchievements set. Redux, Story Shuffle seeds and custom asset packs play without achievements.\nUnlocks count in Casual mode, as RetroAchievements requires for PC ports.\nPlay needs an internet connection; unlocks made while briefly offline are sent when it returns.\nLoading a quick save restarts in-progress achievement checks from the loaded moment.",11,Theme.Muted));
+  page.Controls.Add(Theme.Text("Earlier built-in achievement progress is no longer used. Its files were left in place under UserData\\Achievements.",10,Theme.Muted));
  }
 }

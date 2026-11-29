@@ -1,4 +1,4 @@
-param([string]$Version='1.0.30', [string]$NativeExePath='', [string]$ReduxHelperPath='', [string]$OriginalHelperPath='', [string]$ShaderRuntimePath='', [string]$WorkspaceRoot=$PSScriptRoot, [string]$PythonExe='')
+param([string]$Version='1.0.31', [string]$NativeExePath='', [string]$ReduxHelperPath='', [string]$OriginalHelperPath='', [string]$ShaderRuntimePath='', [string]$WorkspaceRoot=$PSScriptRoot, [string]$PythonExe='')
 $ErrorActionPreference='Stop'
 $isOfficial=$Version -match '^\d+\.\d+\.\d+$'
 $projectRoot=[IO.Path]::GetFullPath($WorkspaceRoot)
@@ -38,8 +38,8 @@ if($LASTEXITCODE -ne 0){throw 'Package documentation links could not be prepared
 foreach($file in Get-ChildItem -LiteralPath (Join-Path $docs 'Mods') -File){Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $app 'Mods')}
 foreach($file in Get-ChildItem -LiteralPath (Join-Path $projectRoot 'EarthBound Companion\Licenses') -File){Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $app 'Licenses')}
 foreach($file in Get-ChildItem -LiteralPath (Join-Path $docs 'Licenses') -Filter 'librashader*' -File){Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $app 'Licenses') -Force}
-Copy-Item -LiteralPath (Join-Path $docs 'Licenses\CompanionAchievements-LICENSE') -Destination (Join-Path $app 'Licenses')
-Copy-Item -LiteralPath (Join-Path $docs 'docs\ACHIEVEMENTS.md') -Destination (Join-Path $app 'ACHIEVEMENTS.md')
+Copy-Item -LiteralPath (Join-Path $docs 'docs\RETROACHIEVEMENTS.md') -Destination (Join-Path $app 'RETROACHIEVEMENTS.md')
+Copy-Item -LiteralPath (Join-Path $docs 'Licenses\rcheevos-LICENSE') -Destination (Join-Path $app 'Licenses')
 Copy-Item -LiteralPath (Join-Path $projectRoot '_BuildScratch\CoilSnake\LICENSE') -Destination (Join-Path $app 'Licenses\CoilSnake-LICENSE')
 Copy-Item -LiteralPath (Join-Path $projectRoot '_BuildScratch\CoilSnake\coilsnake\util\eb\exhal\COPYING.txt') -Destination (Join-Path $app 'Licenses\Exhal-COPYING.txt')
 @'
@@ -85,7 +85,8 @@ The supported feature set is complete. Future updates focus on reported bugs.
 The owner and community completed campaigns; exhaustive compatibility and
 full randomized progression remain unverified. Read MATERNALBOUND-NATIVE.md.
 Game Mode selects Original or MaternalBound Redux. Each edition and seed keeps
-separate saves. Existing saves, seeds and earned achievements remain compatible.
+separate saves. Existing saves and seeds remain compatible. RetroAchievements: sign in
+   under Achievements in the launcher (Original EarthBound only).
 
 This ZIP contains no ROM, playable game asset pack, soundtrack or saves.
 No game files are uploaded. MSU files download during setup; missing tracks

@@ -1,3 +1,7 @@
+# 1.0.31 / platform preview.41 - RetroAchievements
+
+Sign in to RetroAchievements in the launcher and earn the official EarthBound set while playing Original, in Casual mode: the main set plus the Camera Shy, Rare Drops and Low Level Run subsets. The game evaluates the set with rcheevos against a virtual SNES memory built from its own state. Replaces the earlier 46 built-in achievements (their files are left in place). Fixes a crash during dialogue word-wrap caused by a misaligned text buffer, and records the music track even without an audio device. Windows logs a stack trace to game.log if the game crashes. See [release notes](docs/RELEASE-1.0.31.md).
+
 # 1.0.30 / platform preview.40 - F1 settings and MSU-1 toggle
 
 F1 now hands the screen to the launcher, which opens in front of the game; after Apply the game returns to the front. When the game was started without the launcher, F1 resumes after three seconds instead of pausing indefinitely. Adds a bindable MSU-1 soundtrack toggle (default M, controller unbound) that switches soundtracks anywhere, matching Set Up. Existing key bindings are preserved. See [release notes](docs/RELEASE-1.0.30.md) for bounded verification scope.

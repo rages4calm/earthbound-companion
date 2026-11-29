@@ -5,8 +5,9 @@ using the tested dev.38 native runtime and pinned Redux input. Linux/macOS/Andro
 remain community previews. Read MAINTENANCE.md for scope/coverage; historical
 audit notes do not reopen development.
 
-The explicit October 11 owner request adds the full-game standalone achievement
-set in dev.34; see docs/RELEASE-dev34.md. This is a narrow feature exception.
+The explicit October 11 owner request added a standalone achievement set in dev.34.
+On November 29 the owner replaced it with RetroAchievements (Original edition,
+Casual mode); see docs/RETROACHIEVEMENTS.md and docs/RELEASE-1.0.31.md.
 
 - Default to focused fixes for reported defects. New features and broad audits require an explicit user request.
 - Do not automatically launch whole-project audits, agent reviews or a full campaign. Do not ask the owner to replay the game as the default verification method.

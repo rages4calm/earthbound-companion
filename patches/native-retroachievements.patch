@@ -1,0 +1,2106 @@
+diff --git a/port/unix/CMakeLists.txt b/port/unix/CMakeLists.txt
+index 4737c454..4f905367 100644
+--- a/port/unix/CMakeLists.txt
++++ b/port/unix/CMakeLists.txt
+@@ -249,6 +249,44 @@ if(EB_UPDATER_REPO AND EB_UPDATER_TOKEN)
+     endif()
+ endif()
+ 
++# RetroAchievements (port/unix/platform/retroachievements.c). Built only when
++# the pinned rcheevos source is supplied; otherwise the client compiles to
++# inert stubs (Android, minimal builds). Network calls use WinHTTP on Windows
++# and libcurl elsewhere, the same split as the self-updater.
++set(EB_RCHEEVOS_DIR "" CACHE PATH "Pinned rcheevos source tree; empty disables RetroAchievements")
++if(EB_RCHEEVOS_DIR AND NOT ANDROID)
++    file(GLOB EB_RCHEEVOS_SOURCES
++        "${EB_RCHEEVOS_DIR}/src/rcheevos/*.c"
++        "${EB_RCHEEVOS_DIR}/src/rapi/*.c")
++    list(APPEND EB_RCHEEVOS_SOURCES
++        "${EB_RCHEEVOS_DIR}/src/rc_client.c"
++        "${EB_RCHEEVOS_DIR}/src/rc_compat.c"
++        "${EB_RCHEEVOS_DIR}/src/rc_util.c"
++        "${EB_RCHEEVOS_DIR}/src/rc_version.c"
++        "${EB_RCHEEVOS_DIR}/src/rhash/md5.c")
++    target_sources(earthbound PRIVATE ${EB_RCHEEVOS_SOURCES})
++    set_source_files_properties(${EB_RCHEEVOS_SOURCES} PROPERTIES COMPILE_FLAGS "-w")
++    target_include_directories(earthbound PRIVATE "${EB_RCHEEVOS_DIR}/include")
++    target_compile_definitions(earthbound PRIVATE EB_RETROACHIEVEMENTS=1)
++    if(WIN32)
++        target_link_libraries(earthbound winhttp)
++        # rcheevos uses clock_gettime() when the CRT defines CLOCK_MONOTONIC;
++        # MinGW provides it from winpthreads. Link that statically so the game
++        # gains no DLL dependency.
++        if(MINGW)
++            target_link_libraries(earthbound -l:libwinpthread.a)
++        endif()
++    else()
++        find_package(CURL REQUIRED)
++        target_link_libraries(earthbound CURL::libcurl)
++    endif()
++endif()
++
++# dbghelp: crash_log_win.c stack traces on unhandled exceptions.
++if(WIN32)
++    target_link_libraries(earthbound dbghelp)
++endif()
++
+ # winmm: timeBeginPeriod/timeEndPeriod (sdl2_timer.c) -- raises the process
+ # timer resolution so the manual frame-pacer's SDL_Delay() calls are precise
+ # enough not to fight the renderer's blocking VSync. Windows-only; on other
+diff --git a/port/unix/main.c b/port/unix/main.c
+index 83ac66e8..a8089a86 100644
+--- a/port/unix/main.c
++++ b/port/unix/main.c
+@@ -6,7 +6,7 @@
+ #ifndef __ANDROID__
+ #define SDL_MAIN_HANDLED
+ #endif
+-#include "game/eb_achievements.h"
++#include "game/retroachievements.h"
+ #include <SDL.h>
+ #include <errno.h>
+ #include <stdio.h>
+@@ -389,35 +389,14 @@ static void migrate_legacy_saves_to_saves_folder(void) {
+     copy_file_if_missing("savestate.bin.1", "saves/savestate.bin.1");
+ }
+ 
+-static const char *achievement_directory(void) {
+-    static char path[4096];
+-#ifdef _WIN32
+-    char *base=SDL_GetBasePath();
+-    if(base) {
+-        size_t length=strlen(base);
+-        while(length && (base[length-1]==47 || base[length-1]==92))base[--length]=0;
+-        char *component=base+length;
+-        while(component>base && component[-1]!=47 && component[-1]!=92)component--;
+-        if(SDL_strcasecmp(component,"Game")==0 && component>base)component[-1]=0;
+-        snprintf(path,sizeof(path),"%s/UserData/Achievements",base);
+-        SDL_free(base);
+-    }
+-#elif defined(__ANDROID__)
+-    char *base=SDL_GetPrefPath(NULL,"EarthBoundCompanionPreview");
+-    if(base){snprintf(path,sizeof(path),"%sUserData/Achievements",base);SDL_free(base);}
+-#elif defined(__APPLE__)
+-    const char *base=getenv("HOME");
+-    if(base)snprintf(path,sizeof(path),"%s/Library/Application Support/EarthBoundCompanionPreview/UserData/Achievements",base);
+-#else
+-    const char *base=getenv("XDG_DATA_HOME");
+-    if(base && base[0]==47)snprintf(path,sizeof(path),"%s/EarthBoundCompanionPreview/UserData/Achievements",base);
+-    else if((base=getenv("HOME")))snprintf(path,sizeof(path),"%s/.local/share/EarthBoundCompanionPreview/UserData/Achievements",base);
+-#endif
+-    return path[0]?path:NULL;
+-}
++void platform_install_crash_log(void);
+ int main(int argc, char *argv[]) {
++    platform_install_crash_log();
+     const char *achievements_dir=NULL;
+     bool achievements_disabled=false, achievements_shuffle=false;
++    const char *ra_offline_path = NULL;  /* development: evaluate a saved set locally */
++    int ra_probe_frame = -1;
++    int save_slot_fixture = -1;  /* development: continue a save slot without the file menu */
+     bool achievements_test=false, achievements_demo=false;
+ #ifndef __ANDROID__
+     chdir_to_executable_dir(); /* before anything below touches a relative path */
+@@ -507,6 +486,12 @@ int main(int argc, char *argv[]) {
+             ++i; /* already handled before any file access */
+         } else if (strcmp(argv[i], "--achievements-dir") == 0 && i + 1 < argc) {
+             achievements_dir=argv[++i];
++        } else if (strcmp(argv[i], "--ra-offline") == 0 && i + 1 < argc) {
++            ra_offline_path = argv[++i];
++        } else if (strcmp(argv[i], "--save-slot-fixture") == 0 && i + 1 < argc) {
++            save_slot_fixture = atoi(argv[++i]);
++        } else if (strcmp(argv[i], "--ra-probe") == 0 && i + 1 < argc) {
++            ra_probe_frame = atoi(argv[++i]);
+         } else if (strcmp(argv[i], "--no-achievements") == 0) {
+             achievements_disabled=true;
+         } else if (strcmp(argv[i], "--achievement-shuffle") == 0) {
+@@ -530,7 +515,9 @@ int main(int argc, char *argv[]) {
+             pc_input_script_path=argv[++i];
+         } else if (strcmp(argv[i], "--selftest-pc") == 0) {
+             SDL_Init(SDL_INIT_TIMER|SDL_INIT_EVENTS);
+-            bool ok=pc_input_selftest() && pc_msu_selftest() && platform_audio_achievement_chime_selftest();
++            bool ra_ok=ra_memory_selftest();
++            fprintf(stderr,"RetroAchievements address translation: %s\n",ra_ok?"PASS":"FAIL");
++            bool ok=pc_input_selftest() && pc_msu_selftest() && platform_audio_achievement_chime_selftest() && ra_ok;
+ #ifdef __ANDROID__
+             SDL_Log("Companion ROM-free native selftest: %s",ok?"PASS":"FAIL");
+ #endif
+@@ -1220,18 +1207,17 @@ int main(int argc, char *argv[]) {
+         return 1;
+     }
+ 
+-    if ((achievements_test || achievements_demo) && (!achievements_dir || achievements_disabled)) {
+-        fprintf(stderr,"Achievement fixtures require an explicit private --achievements-dir.\n");return 1;
+-    }
+-    if (!achievements_disabled && (!platform_headless || achievements_dir)) {
+-        if(!eb_achievements_init(achievements_dir?achievements_dir:achievement_directory(),achievements_shuffle))
+-            fprintf(stderr,"Achievements are unavailable for this session (storage or profile lock). Gameplay can continue.\n");
+-    }
+-    if(achievements_test || achievements_demo) {
+-        bool ok=eb_achievements_selftest();
+-        fprintf(stderr,"Achievement production hooks: %s\n",ok?"PASS":"FAIL");
+-        if(achievements_test || !ok)return ok?0:1;
++    /* The built-in achievement system was replaced by RetroAchievements.
++     * Its launch flags stay accepted so older shortcuts still start. */
++    (void)achievements_dir;
++    if (achievements_test || achievements_demo) {
++        fprintf(stderr,"Built-in achievements were replaced by RetroAchievements; that fixture no longer exists.\n");
++        return 1;
+     }
++    if (ra_offline_path) {
++        if (!ra_offline_init(ra_offline_path, ra_probe_frame)) return 1;
++    } else if (!achievements_disabled && !platform_headless)
++        ra_init(!maternalbound_enabled() && !achievements_shuffle);
+ 
+     /* Cross-language integration diagnostic: use the SAME gift getter and
+      * battler initialization as gameplay, not a second parser of the pak. */
+@@ -1555,6 +1541,21 @@ int main(int argc, char *argv[]) {
+         stairs_fixture_x=dest->x_coord*8;stairs_fixture_y=dest->y_coord*8;
+         if(stairs_fixture_x>=8192 || stairs_fixture_y>=10240) return 1;
+     }
++    if(save_slot_fixture>=0 && stairs_fixture_x<0 && !load_state_at_boot) {
++        /* Continue a save slot straight into the overworld at its own position
++         * (development checks; the normal path is the file menu). */
++        if(save_slot_fixture>2 || !load_game(save_slot_fixture)) {
++            fprintf(stderr,"Save slot fixture %d could not be loaded.\n",save_slot_fixture);return 1;
++        }
++        window_system_init();
++        init_used_bg2_tile_map();text_setup_bg3();text_upload_font_tiles();text_load_window_gfx();
++        initialize_overworld_state();
++        load_map_at_position(game_state.leader_x_coord,game_state.leader_y_coord);
++        set_leader_position_and_load_party(game_state.leader_x_coord,game_state.leader_y_coord,0);
++        enable_character_movement(0xFF);
++        g_mode_stack.state[0].overworld.phase=OWP_RENDER;ppu.inidisp=15;
++        fprintf(stderr,"Save slot fixture %d at %u,%u\n",save_slot_fixture,(unsigned)game_state.leader_x_coord,(unsigned)game_state.leader_y_coord);
++    }
+     if(stairs_fixture_x>=0 && !load_state_at_boot) {
+         window_system_init();
+         init_used_bg2_tile_map();text_setup_bg3();text_upload_font_tiles();text_load_window_gfx();
+@@ -1844,7 +1845,7 @@ int main(int argc, char *argv[]) {
+         }
+         if (dump_frame >= 0 && frame_num == dump_frame)
+             platform_video_request_screenshot("screenshot.bmp");
+-        if(pc_paused) {platform_input_poll();SDL_Delay(16);continue;}
++        if(pc_paused) {platform_input_poll();ra_idle();SDL_Delay(16);continue;}
+         game_loop_step();
+         host_process_frame();
+         /* Explicit QA mode: capture the first real stair exit, before held
+@@ -1924,6 +1925,8 @@ int main(int argc, char *argv[]) {
+         }
+     }
+ 
++    ra_shutdown();
++
+ #ifdef EB_ENABLE_VERIFY
+     verify_shutdown();
+ #endif
+diff --git a/port/unix/platform/crash_log_win.c b/port/unix/platform/crash_log_win.c
+new file mode 100644
+index 00000000..52345aae
+--- /dev/null
++++ b/port/unix/platform/crash_log_win.c
+@@ -0,0 +1,70 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later
++ * Windows crash logger: on an unhandled exception, write the exception code,
++ * faulting address and a stack trace to stderr (game.log under the launcher).
++ * Frames are printed as module+offset, plus function/file/line when a matching
++ * PDB sits next to the executable. Other platforms: no-op. */
++#include <stdio.h>
++#ifdef _WIN32
++#include <windows.h>
++#include <dbghelp.h>
++
++static void describe(HANDLE process, DWORD64 address, int index) {
++    char module_path[MAX_PATH] = "?";
++    HMODULE module = NULL;
++    DWORD64 offset = address;
++    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
++                           (LPCSTR)(uintptr_t)address, &module) && module) {
++        GetModuleFileNameA(module, module_path, sizeof(module_path));
++        offset = address - (DWORD64)(uintptr_t)module;
++    }
++    const char *name = strrchr(module_path, '\\');
++    name = name ? name + 1 : module_path;
++    char buffer[sizeof(SYMBOL_INFO) + 256] = {0};
++    SYMBOL_INFO *symbol = (SYMBOL_INFO *)buffer;
++    symbol->SizeOfStruct = sizeof(SYMBOL_INFO);
++    symbol->MaxNameLen = 255;
++    DWORD64 displacement = 0;
++    IMAGEHLP_LINE64 line = {0};
++    line.SizeOfStruct = sizeof(line);
++    DWORD line_displacement = 0;
++    if (SymFromAddr(process, address, &displacement, symbol)) {
++        if (SymGetLineFromAddr64(process, address, &line_displacement, &line))
++            fprintf(stderr, "  #%d %s+0x%llx %s+0x%llx (%s:%lu)\n", index, name, (unsigned long long)offset,
++                    symbol->Name, (unsigned long long)displacement, line.FileName, (unsigned long)line.LineNumber);
++        else
++            fprintf(stderr, "  #%d %s+0x%llx %s+0x%llx\n", index, name, (unsigned long long)offset, symbol->Name,
++                    (unsigned long long)displacement);
++    } else {
++        fprintf(stderr, "  #%d %s+0x%llx\n", index, name, (unsigned long long)offset);
++    }
++}
++
++static LONG WINAPI crash_filter(EXCEPTION_POINTERS *info) {
++    HANDLE process = GetCurrentProcess();
++    SymSetOptions(SYMOPT_LOAD_LINES | SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
++    SymInitialize(process, NULL, TRUE);
++    fprintf(stderr, "\nCRASH: exception 0x%08lX at address %p\n",
++            (unsigned long)info->ExceptionRecord->ExceptionCode, info->ExceptionRecord->ExceptionAddress);
++    if (info->ExceptionRecord->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && info->ExceptionRecord->NumberParameters >= 2)
++        fprintf(stderr, "CRASH: %s address 0x%llx\n", info->ExceptionRecord->ExceptionInformation[0] ? "write to" : "read from",
++                (unsigned long long)info->ExceptionRecord->ExceptionInformation[1]);
++    CONTEXT context = *info->ContextRecord;
++    STACKFRAME64 frame = {0};
++    frame.AddrPC.Offset = context.Rip; frame.AddrPC.Mode = AddrModeFlat;
++    frame.AddrFrame.Offset = context.Rbp; frame.AddrFrame.Mode = AddrModeFlat;
++    frame.AddrStack.Offset = context.Rsp; frame.AddrStack.Mode = AddrModeFlat;
++    fprintf(stderr, "CRASH: stack\n");
++    for (int i = 0; i < 40; i++) {
++        if (!StackWalk64(IMAGE_FILE_MACHINE_AMD64, process, GetCurrentThread(), &frame, &context, NULL,
++                         SymFunctionTableAccess64, SymGetModuleBase64, NULL) || !frame.AddrPC.Offset)
++            break;
++        describe(process, frame.AddrPC.Offset, i);
++    }
++    fflush(stderr);
++    return EXCEPTION_EXECUTE_HANDLER;
++}
++
++void platform_install_crash_log(void) { SetUnhandledExceptionFilter(crash_filter); }
++#else
++void platform_install_crash_log(void) {}
++#endif
+diff --git a/port/unix/platform/retroachievements.c b/port/unix/platform/retroachievements.c
+new file mode 100644
+index 00000000..b18e9087
+--- /dev/null
++++ b/port/unix/platform/retroachievements.c
+@@ -0,0 +1,479 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later
++ * RetroAchievements client (rcheevos rc_client), Casual mode only.
++ *
++ * Enabled when the build supplies the rcheevos library (EB_RETROACHIEVEMENTS)
++ * and the launcher has stored a login token. The game is identified by the
++ * clean US ROM hash that setup already requires, so no ROM is needed at run
++ * time. Server calls run on worker threads; their results are handed back
++ * to rcheevos on the game's main thread from ra_frame()/ra_idle(). */
++#include "game/retroachievements.h"
++#include "game/achievement_toast.h"
++#include "platform/pc_options.h"
++#include "platform/platform.h"
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++#ifndef EB_RETROACHIEVEMENTS
++
++void ra_init(bool original_edition) {
++    (void)original_edition;
++    if (pc_options.ra_enabled)
++        fprintf(stderr, "RetroAchievements: not available in this build.\n");
++}
++void ra_frame(void) {}
++void ra_idle(void) {}
++void ra_state_loaded(void) {}
++void ra_game_reset(void) {}
++void ra_shutdown(void) {}
++bool ra_active(void) { return false; }
++bool ra_offline_init(const char *path, int probe) {
++    (void)path; (void)probe;
++    fprintf(stderr, "RA offline: not available in this build.\n");
++    return false;
++}
++
++#else
++
++#include <SDL.h>
++#include "rc_client.h"
++#ifdef _WIN32
++#include <windows.h>
++#include <winhttp.h>
++#else
++#include <curl/curl.h>
++#endif
++
++/* MD5 of the headerless EarthBound (USA) ROM, the only ROM setup accepts and
++ * the hash RetroAchievements links to EarthBound (game 264). */
++#define EB_RA_GAME_HASH "a864b2e5c141d2dec1c4cbed75a42a85"
++
++typedef struct Request {
++    char *url, *post, *content_type;
++    rc_client_server_callback_t callback;
++    void *callback_data;
++    int status;
++    char *body;
++    size_t length;
++    struct Request *next;
++} Request;
++
++static rc_client_t *client;
++static int offline_count; /* offline development evaluation (below) */
++static SDL_mutex *done_lock;
++static Request *done_head;
++static int in_flight;
++static bool shutting_down;
++static char user_agent[256];
++
++static char *dup_text(const char *s) {
++    if (!s) return NULL;
++    size_t n = strlen(s) + 1;
++    char *c = malloc(n);
++    if (c) memcpy(c, s, n);
++    return c;
++}
++
++static void free_request(Request *r) {
++    free(r->url); free(r->post); free(r->content_type); free(r->body); free(r);
++}
++
++#ifdef _WIN32
++static wchar_t *widen(const char *s) {
++    int n = MultiByteToWideChar(CP_UTF8, 0, s, -1, NULL, 0);
++    wchar_t *w = n > 0 ? malloc(sizeof(wchar_t) * (size_t)n) : NULL;
++    if (w) MultiByteToWideChar(CP_UTF8, 0, s, -1, w, n);
++    return w;
++}
++
++static void perform(Request *r) {
++    r->status = RC_API_SERVER_RESPONSE_RETRYABLE_CLIENT_ERROR;
++    wchar_t *url = widen(r->url), *agent = widen(user_agent);
++    HINTERNET session = NULL, connection = NULL, request = NULL;
++    if (!url || !agent) goto done;
++    URL_COMPONENTS parts = {0};
++    wchar_t host[256], path[2048];
++    parts.dwStructSize = sizeof(parts);
++    parts.lpszHostName = host; parts.dwHostNameLength = 256;
++    parts.lpszUrlPath = path; parts.dwUrlPathLength = 2048;
++    wchar_t extra[2048]; parts.lpszExtraInfo = extra; parts.dwExtraInfoLength = 2048;
++    if (!WinHttpCrackUrl(url, 0, 0, &parts)) goto done;
++    wchar_t object[4096];
++    _snwprintf(object, 4096, L"%ls%ls", path, extra);
++    object[4095] = 0;
++    session = WinHttpOpen(agent, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
++    if (!session) session = WinHttpOpen(agent, WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
++    if (!session) goto done;
++    WinHttpSetTimeouts(session, 10000, 10000, 30000, 30000);
++    connection = WinHttpConnect(session, host, parts.nPort, 0);
++    if (!connection) goto done;
++    request = WinHttpOpenRequest(connection, r->post ? L"POST" : L"GET", object, NULL, WINHTTP_NO_REFERER,
++                                 WINHTTP_DEFAULT_ACCEPT_TYPES,
++                                 parts.nScheme == INTERNET_SCHEME_HTTPS ? WINHTTP_FLAG_SECURE : 0);
++    if (!request) goto done;
++    wchar_t header[256] = L"";
++    if (r->post) {
++        wchar_t *type = widen(r->content_type ? r->content_type : "application/x-www-form-urlencoded");
++        if (type) { _snwprintf(header, 256, L"Content-Type: %ls", type); header[255] = 0; free(type); }
++    }
++    DWORD post_length = r->post ? (DWORD)strlen(r->post) : 0;
++    if (!WinHttpSendRequest(request, header[0] ? header : WINHTTP_NO_ADDITIONAL_HEADERS, header[0] ? (DWORD)-1L : 0,
++                            r->post ? r->post : WINHTTP_NO_REQUEST_DATA, post_length, post_length, 0) ||
++        !WinHttpReceiveResponse(request, NULL))
++        goto done;
++    DWORD code = 0, size = sizeof(code);
++    WinHttpQueryHeaders(request, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX,
++                        &code, &size, WINHTTP_NO_HEADER_INDEX);
++    for (;;) {
++        DWORD available = 0, read = 0;
++        if (!WinHttpQueryDataAvailable(request, &available)) goto done;
++        if (!available) break;
++        char *grown = realloc(r->body, r->length + available + 1);
++        if (!grown) goto done;
++        r->body = grown;
++        if (!WinHttpReadData(request, r->body + r->length, available, &read)) goto done;
++        r->length += read;
++        r->body[r->length] = 0;
++    }
++    r->status = (int)code;
++done:
++    if (request) WinHttpCloseHandle(request);
++    if (connection) WinHttpCloseHandle(connection);
++    if (session) WinHttpCloseHandle(session);
++    free(url); free(agent);
++}
++#else
++static size_t collect(void *data, size_t size, size_t count, void *user) {
++    Request *r = user;
++    size_t n = size * count;
++    char *grown = realloc(r->body, r->length + n + 1);
++    if (!grown) return 0;
++    r->body = grown;
++    memcpy(r->body + r->length, data, n);
++    r->length += n;
++    r->body[r->length] = 0;
++    return n;
++}
++
++static void perform(Request *r) {
++    r->status = RC_API_SERVER_RESPONSE_RETRYABLE_CLIENT_ERROR;
++    CURL *curl = curl_easy_init();
++    if (!curl) return;
++    struct curl_slist *headers = NULL;
++    curl_easy_setopt(curl, CURLOPT_URL, r->url);
++    curl_easy_setopt(curl, CURLOPT_USERAGENT, user_agent);
++    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, collect);
++    curl_easy_setopt(curl, CURLOPT_WRITEDATA, r);
++    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
++    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 30L);
++    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
++    if (r->post) {
++        char type[256];
++        snprintf(type, sizeof(type), "Content-Type: %s",
++                 r->content_type ? r->content_type : "application/x-www-form-urlencoded");
++        headers = curl_slist_append(headers, type);
++        curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
++        curl_easy_setopt(curl, CURLOPT_POSTFIELDS, r->post);
++    }
++    if (curl_easy_perform(curl) == CURLE_OK) {
++        long code = 0;
++        curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &code);
++        r->status = (int)code;
++    }
++    curl_slist_free_all(headers);
++    curl_easy_cleanup(curl);
++}
++#endif
++
++static int worker(void *data) {
++    Request *r = data;
++    perform(r);
++    SDL_LockMutex(done_lock);
++    r->next = done_head;
++    done_head = r;
++    SDL_UnlockMutex(done_lock);
++    return 0;
++}
++
++static void RC_CCONV server_call(const rc_api_request_t *request, rc_client_server_callback_t callback,
++                                 void *callback_data, rc_client_t *c) {
++    (void)c;
++    Request *r = calloc(1, sizeof(*r));
++    if (r) {
++        r->url = dup_text(request->url);
++        r->post = dup_text(request->post_data);
++        r->content_type = dup_text(request->content_type);
++        r->callback = callback;
++        r->callback_data = callback_data;
++    }
++    SDL_Thread *thread = r && r->url ? SDL_CreateThread(worker, "retroachievements", r) : NULL;
++    if (!thread) {
++        rc_api_server_response_t failed = {NULL, 0, RC_API_SERVER_RESPONSE_RETRYABLE_CLIENT_ERROR};
++        if (r) free_request(r);
++        callback(&failed, callback_data);
++        return;
++    }
++    SDL_DetachThread(thread);
++    in_flight++;
++}
++
++/* Deliver finished server calls on the main thread. */
++static void pump(void) {
++    if (!done_lock) return;
++    SDL_LockMutex(done_lock);
++    Request *list = done_head;
++    done_head = NULL;
++    SDL_UnlockMutex(done_lock);
++    while (list) {
++        Request *r = list;
++        list = r->next;
++        in_flight--;
++        if (!shutting_down) {
++            if (pc_options.ra_dump_set && r->post && r->body && r->status == 200 &&
++                (strstr(r->post, "r=achievementsets") || strstr(r->post, "r=patch"))) {
++                FILE *f = fopen("retroachievements-set.json", "wb");
++                if (f) { fwrite(r->body, 1, r->length, f); fclose(f); }
++            }
++            rc_api_server_response_t response = {r->body ? r->body : "", r->length, r->status};
++            r->callback(&response, r->callback_data);
++        }
++        free_request(r);
++    }
++}
++
++static void RC_CCONV log_message(const char *message, const rc_client_t *c) {
++    (void)c;
++    fprintf(stderr, "RetroAchievements: %s\n", message);
++}
++
++static void RC_CCONV on_event(const rc_client_event_t *event, rc_client_t *c) {
++    (void)c;
++    char header[64];
++    switch (event->type) {
++    case RC_CLIENT_EVENT_ACHIEVEMENT_TRIGGERED:
++        /* RetroAchievements adds a placeholder (ID 101000001+) for clients it
++         * has not approved for Hardcore. Show it as a note, not an unlock. */
++        if (event->achievement->id >= 101000001u) {
++            achievement_toast_post("RETROACHIEVEMENTS", "Casual mode: PC ports cannot earn Hardcore", false);
++            break;
++        }
++        snprintf(header, sizeof(header), "ACHIEVEMENT UNLOCKED  +%u", (unsigned)event->achievement->points);
++        achievement_toast_post(header, event->achievement->title, true);
++        fprintf(stderr, "RetroAchievements: unlocked %u \"%s\"%s\n", (unsigned)event->achievement->id,
++                event->achievement->title, pc_options.ra_spectator ? " (spectator test, not submitted)" : "");
++        break;
++    case RC_CLIENT_EVENT_GAME_COMPLETED:
++        achievement_toast_post("RETROACHIEVEMENTS", "Every EarthBound achievement earned!", true);
++        break;
++    case RC_CLIENT_EVENT_SERVER_ERROR:
++        fprintf(stderr, "RetroAchievements: server error for %s\n",
++                event->server_error && event->server_error->api ? event->server_error->api : "request");
++        achievement_toast_post("RETROACHIEVEMENTS", "Server error; progress will retry", false);
++        break;
++    case RC_CLIENT_EVENT_DISCONNECTED:
++        achievement_toast_post("RETROACHIEVEMENTS", "Offline: unlocks will be sent later", false);
++        break;
++    case RC_CLIENT_EVENT_RECONNECTED:
++        achievement_toast_post("RETROACHIEVEMENTS", "Back online: unlocks sent", false);
++        break;
++    default:
++        break;
++    }
++}
++
++static void RC_CCONV game_loaded(int result, const char *error, rc_client_t *c, void *data) {
++    (void)data;
++    if (result != RC_OK) {
++        fprintf(stderr, "RetroAchievements: could not load EarthBound (%s)\n", error ? error : "unknown error");
++        achievement_toast_post("RETROACHIEVEMENTS", "Could not load the achievement set", false);
++        return;
++    }
++    rc_client_user_game_summary_t summary;
++    rc_client_get_user_game_summary(c, &summary);
++    char line[64];
++    snprintf(line, sizeof(line), "%u of %u achievements earned", (unsigned)summary.num_unlocked_achievements,
++             (unsigned)summary.num_core_achievements);
++    achievement_toast_post("RETROACHIEVEMENTS", line, false);
++    fprintf(stderr, "RetroAchievements: EarthBound loaded, %s%s\n", line,
++            pc_options.ra_spectator ? " (spectator test mode)" : "");
++}
++
++static void RC_CCONV logged_in(int result, const char *error, rc_client_t *c, void *data) {
++    (void)data;
++    if (result != RC_OK) {
++        fprintf(stderr, "RetroAchievements: sign-in failed (%s)\n", error ? error : "unknown error");
++        achievement_toast_post("RETROACHIEVEMENTS",
++                               result == RC_INVALID_CREDENTIALS || result == RC_EXPIRED_TOKEN
++                                   ? "Sign in again in EarthBound Companion"
++                                   : "Sign-in failed; playing without achievements",
++                               false);
++        return;
++    }
++    const rc_client_user_t *user = rc_client_get_user_info(c);
++    char line[64];
++    snprintf(line, sizeof(line), "Signed in as %s", user ? user->display_name : pc_options.ra_user);
++    achievement_toast_post("RETROACHIEVEMENTS", line, false);
++    rc_client_begin_load_game(c, EB_RA_GAME_HASH, game_loaded, NULL);
++}
++
++static uint32_t RC_CCONV read_memory(uint32_t address, uint8_t *buffer, uint32_t num_bytes, rc_client_t *c) {
++    (void)c;
++    return ra_read_memory(address, buffer, num_bytes);
++}
++
++void ra_init(bool original_edition) {
++    if (client || !pc_options.ra_enabled) return;
++    if (!original_edition) {
++        fprintf(stderr, "RetroAchievements: only Original EarthBound has a set; off for this session.\n");
++        return;
++    }
++    if (!pc_options.ra_user[0] || !pc_options.ra_token[0]) {
++        fprintf(stderr, "RetroAchievements: enabled but not signed in; sign in from EarthBound Companion.\n");
++        return;
++    }
++#ifndef _WIN32
++    curl_global_init(CURL_GLOBAL_DEFAULT);
++#endif
++    done_lock = SDL_CreateMutex();
++    client = rc_client_create(read_memory, server_call);
++    if (!client || !done_lock) {
++        fprintf(stderr, "RetroAchievements: could not start the client.\n");
++        if (client) rc_client_destroy(client);
++        client = NULL;
++        return;
++    }
++    char clause[128] = "";
++    rc_client_get_user_agent_clause(client, clause, sizeof(clause));
++    snprintf(user_agent, sizeof(user_agent), "EarthBoundCompanion/%s (%s) %s", platform_get_version_string(),
++#ifdef _WIN32
++             "Windows",
++#elif defined(__APPLE__)
++             "macOS",
++#else
++             "Linux",
++#endif
++             clause);
++    rc_client_enable_logging(client, RC_CLIENT_LOG_LEVEL_INFO, log_message);
++    rc_client_set_hardcore_enabled(client, 0);
++    rc_client_set_spectator_mode_enabled(client, pc_options.ra_spectator ? 1 : 0);
++    rc_client_set_event_handler(client, on_event);
++    rc_client_begin_login_with_token(client, pc_options.ra_user, pc_options.ra_token, logged_in, NULL);
++}
++
++bool ra_active(void) { return client != NULL || offline_count > 0; }
++
++/* ---- Offline evaluation (development checks only) -------------------------
++ * --ra-offline <set.json> loads achievement logic from a saved set file and
++ * evaluates it locally with rcheevos's runtime: no network, no account, no
++ * submissions. Each trigger is logged and shown. --ra-probe <frame> prints the
++ * virtual RAM values the set relies on at that frame. */
++#include "cJSON.h"
++#include "rc_runtime.h"
++static rc_runtime_t offline_runtime;
++static uint32_t offline_ids[512];
++static char *offline_titles[512];
++static int probe_frame = -1, frame_number;
++
++static uint32_t RC_CCONV offline_peek(uint32_t address, uint32_t num_bytes, void *ud) {
++    (void)ud;
++    uint8_t bytes[4] = {0};
++    if (num_bytes > 4) num_bytes = 4;
++    ra_read_memory(address, bytes, num_bytes);
++    return (uint32_t)bytes[0] | ((uint32_t)bytes[1] << 8) | ((uint32_t)bytes[2] << 16) | ((uint32_t)bytes[3] << 24);
++}
++
++static void RC_CCONV offline_event(const rc_runtime_event_t *event) {
++    if (event->type != RC_RUNTIME_EVENT_ACHIEVEMENT_TRIGGERED) return;
++    const char *title = "?";
++    for (int i = 0; i < offline_count; i++)
++        if (offline_ids[i] == event->id) title = offline_titles[i];
++    fprintf(stderr, "RA offline: frame %d triggered %u \"%s\"\n", frame_number, (unsigned)event->id, title);
++    achievement_toast_post("OFFLINE TEST UNLOCK", title, true);
++    rc_runtime_deactivate_achievement(&offline_runtime, event->id);
++}
++
++bool ra_offline_init(const char *path, int probe) {
++    probe_frame = probe;
++    FILE *f = fopen(path, "rb");
++    if (!f) { fprintf(stderr, "RA offline: cannot open %s\n", path); return false; }
++    fseek(f, 0, SEEK_END);
++    long size = ftell(f);
++    fseek(f, 0, SEEK_SET);
++    char *text = size > 0 ? malloc((size_t)size + 1) : NULL;
++    if (!text || fread(text, 1, (size_t)size, f) != (size_t)size) { fclose(f); free(text); return false; }
++    fclose(f);
++    text[size] = 0;
++    cJSON *root = cJSON_Parse(text);
++    free(text);
++    if (!root) { fprintf(stderr, "RA offline: set file is not JSON\n"); return false; }
++    rc_runtime_init(&offline_runtime);
++    cJSON *sets = cJSON_GetObjectItem(root, "Sets"), *set;
++    int skipped = 0;
++    cJSON_ArrayForEach(set, sets) {
++        cJSON *a;
++        cJSON_ArrayForEach(a, cJSON_GetObjectItem(set, "Achievements")) {
++            cJSON *flags = cJSON_GetObjectItem(a, "Flags"), *id = cJSON_GetObjectItem(a, "ID");
++            cJSON *mem = cJSON_GetObjectItem(a, "MemAddr"), *title = cJSON_GetObjectItem(a, "Title");
++            if (!cJSON_IsNumber(flags) || flags->valueint != 3 || !cJSON_IsNumber(id) || !cJSON_IsString(mem)) continue;
++            if (id->valuedouble >= 101000001.0) continue; /* server-side client warning, not a set achievement */
++            if (offline_count >= 512) break;
++            if (rc_runtime_activate_achievement(&offline_runtime, (uint32_t)id->valuedouble, mem->valuestring, NULL, 0) != RC_OK) {
++                skipped++;
++                continue;
++            }
++            offline_ids[offline_count] = (uint32_t)id->valuedouble;
++            offline_titles[offline_count] = dup_text(cJSON_IsString(title) ? title->valuestring : "?");
++            offline_count++;
++        }
++    }
++    cJSON_Delete(root);
++    fprintf(stderr, "RA offline: %d achievements active, %d could not be parsed\n", offline_count, skipped);
++    return offline_count > 0;
++}
++
++static void offline_probe(void) {
++    static const struct { const char *name; uint32_t address, bytes; } probes[] = {
++        {"map palette 0x242", 0x0242, 2}, {"map palette 0x244", 0x0244, 2}, {"music", 0xB53B, 1},
++        {"tile combo", 0x436E, 2}, {"map palette", 0x4370, 1}, {"tileset", 0x4372, 2},
++        {"npc", 0x5D62, 2}, {"battle mode", 0x9643, 1}, {"enemies arriving", 0x9F8A, 1},
++        {"focus window", 0x8958, 1}, {"window tail", 0x88E2, 2}, {"party count", 0x97F5 + 0x1B0, 1},
++    };
++    for (size_t i = 0; i < sizeof(probes) / sizeof(probes[0]); i++)
++        fprintf(stderr, "RA probe frame %d: %-18s 0x%06X = 0x%X (%u)\n", frame_number, probes[i].name,
++                (unsigned)probes[i].address, (unsigned)offline_peek(probes[i].address, probes[i].bytes, NULL),
++                (unsigned)offline_peek(probes[i].address, probes[i].bytes, NULL));
++}
++
++void ra_frame(void) {
++    frame_number++;
++    if (offline_count > 0) rc_runtime_do_frame(&offline_runtime, offline_event, offline_peek, NULL, NULL);
++    if (frame_number == probe_frame) offline_probe();
++    if (!client) return;
++    pump();
++    if (rc_client_is_game_loaded(client)) rc_client_do_frame(client);
++    else rc_client_idle(client);
++}
++
++void ra_idle(void) {
++    if (!client) return;
++    pump();
++    rc_client_idle(client);
++}
++
++void ra_state_loaded(void) {
++    if (client && rc_client_is_game_loaded(client)) rc_client_deserialize_progress_sized(client, NULL, 0);
++}
++
++void ra_game_reset(void) {
++    if (client && rc_client_is_game_loaded(client)) rc_client_reset(client);
++}
++
++void ra_shutdown(void) {
++    if (!client) return;
++    shutting_down = true;
++    /* Give queued unlocks a moment to reach the server before exiting. */
++    for (int i = 0; i < 100 && in_flight > 0; i++) { SDL_Delay(30); pump(); }
++    rc_client_destroy(client);
++    client = NULL;
++}
++#endif
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index c903d679..f0a1b75e 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -53,9 +53,6 @@ set_source_files_properties(
+ )
+ 
+ add_library(earthbound_game STATIC ${SOURCES} ${DATA_SOURCES})
+-set(EB_ACHIEVEMENTS_CORE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../Achievements/Core" CACHE PATH "Companion achievement core")
+-target_sources(earthbound_game PRIVATE "${EB_ACHIEVEMENTS_CORE_DIR}/src/companion_achievements.c")
+-target_include_directories(earthbound_game PRIVATE "${EB_ACHIEVEMENTS_CORE_DIR}/include" "${EB_ACHIEVEMENTS_CORE_DIR}/..")
+ 
+ # libm: sin/cos/atan2/round etc. (entity.c, door.c, overworld_teleport.c,
+ # callroutine_movement.c). On glibc, GCC will also fuse adjacent sin()+cos()
+diff --git a/src/core/state_dump.c b/src/core/state_dump.c
+index 059d1c01..04ac0ced 100644
+--- a/src/core/state_dump.c
++++ b/src/core/state_dump.c
+@@ -1,5 +1,5 @@
+ #include "core/state_dump.h"
+-#include "game/eb_achievements.h"
++#include "game/retroachievements.h"
+ 
+ /* The savestate serialization core is compiled for EVERY target (build-order item #5:
+  * expose the porting-layer machinery). Storage is reached ONLY through the
+@@ -880,7 +880,7 @@ bool state_dump_load_slots(void) {
+     bool ok = false;
+     if (first >= 0 && read_slot(first))        ok = true;
+     else if (second >= 0 && read_slot(second)) ok = true;
+-    if(ok) eb_achievements_loaded();
++    if(ok) ra_state_loaded();
+     return ok;
+ }
+ 
+diff --git a/src/game/achievement_toast.c b/src/game/achievement_toast.c
+new file mode 100644
+index 00000000..ac61bc02
+--- /dev/null
++++ b/src/game/achievement_toast.c
+@@ -0,0 +1,132 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later
++ * Achievement toast. Drawn in the tiny font over the finished frame, inside
++ * the tightest supported crop, so it never depends on game windows or VRAM. */
++#include "game/achievement_toast.h"
++#include <stdio.h>
++#include <string.h>
++#include "game/text.h"
++#include "platform/platform.h"
++#include "platform/pc_options.h"
++#include "snes/ppu.h"
++#include "include/constants.h"
++
++#define TOAST_QUEUE 16
++#define TOAST_TEXT 64
++
++typedef struct {
++    char header[TOAST_TEXT];
++    char line[TOAST_TEXT];
++    bool chime;
++} Toast;
++
++static Toast queue[TOAST_QUEUE];
++static unsigned queue_read, queue_write;
++static Toast current;
++static bool showing;
++static uint64_t shown_at;
++static int popup_width;
++
++/* The tiny font only has printable ASCII; anything else becomes '?'. */
++static void copy_text(char *out, const char *in) {
++    size_t n = 0;
++    for (; in && *in && n + 1 < TOAST_TEXT; in++) {
++        unsigned char c = (unsigned char)*in;
++        if (c >= 0x80) {
++            /* Skip UTF-8 continuation bytes; show one marker per character. */
++            if ((c & 0xC0) == 0x80) continue;
++            c = '?';
++        }
++        out[n++] = (c >= 0x20 && c < 0x7F) ? (char)c : '?';
++    }
++    out[n] = 0;
++}
++
++int achievement_toast_text_width(const char *text) {
++    int result = 0;
++    for (; *text; text++)
++        result += font_get_width(FONT_ID_TINY, ascii_to_eb_char(*text) - 0x50) + 1;
++    return result;
++}
++
++/* Trim a line until it fits the widest toast, ending it with "...". */
++static void fit(char *text) {
++    if (achievement_toast_text_width(text) <= 214) return;
++    size_t n = strlen(text);
++    while (n > 3) {
++        text[--n] = 0;
++        char probe[TOAST_TEXT + 4];
++        snprintf(probe, sizeof(probe), "%s...", text);
++        if (achievement_toast_text_width(probe) <= 214) {
++            snprintf(text, TOAST_TEXT, "%s", probe);
++            return;
++        }
++    }
++}
++
++void achievement_toast_post(const char *header, const char *line, bool chime) {
++    if (queue_write - queue_read >= TOAST_QUEUE) return;
++    Toast *t = &queue[queue_write % TOAST_QUEUE];
++    copy_text(t->header, header);
++    copy_text(t->line, line);
++    t->chime = chime;
++    queue_write++;
++}
++
++void achievement_toast_clear(void) {
++    queue_read = queue_write = 0;
++    showing = false;
++}
++
++void achievement_toast_prepare(void) {
++    if (!font_get_glyph(FONT_ID_TINY, 0)) return;
++    uint64_t now = platform_timer_ticks(), frequency = platform_timer_ticks_per_sec();
++    if (showing && frequency && now - shown_at >= frequency * 4) showing = false;
++    if (showing || queue_read == queue_write) return;
++    current = queue[queue_read++ % TOAST_QUEUE];
++    fit(current.header);
++    fit(current.line);
++    showing = true;
++    shown_at = now;
++    if (current.chime && pc_options.achievement_sound) platform_audio_achievement_chime();
++    int a = achievement_toast_text_width(current.header), b = achievement_toast_text_width(current.line);
++    popup_width = (a > b ? a : b) + 20;
++    if (popup_width < 180) popup_width = 180;
++    if (popup_width > 234) popup_width = 234;
++}
++
++static void draw_text(int y, int top, int left, const char *text, pixel_t color, pixel_t *pixels) {
++    int row = y - top;
++    if (row < 0 || row >= font_get_height(FONT_ID_TINY)) return;
++    for (; *text; text++) {
++        uint8_t idx = ascii_to_eb_char(*text) - 0x50;
++        const uint8_t *glyph = font_get_glyph(FONT_ID_TINY, idx);
++        int width = font_get_width(FONT_ID_TINY, idx);
++        if (glyph)
++            for (int col = 0; col < width && col < 8; col++)
++                if (!(glyph[row] & (0x80 >> col))) {
++                    int x = left + col;
++                    if (x >= 0 && x < EB_VIEWPORT_WIDTH) pixels[x] = color;
++                }
++        left += width + 1;
++    }
++}
++
++void achievement_toast_draw_scanline(int y, pixel_t *pixels) {
++    if (!showing || !font_get_glyph(FONT_ID_TINY, 0)) return;
++    /* The tightest supported crop is Zoom In's 179-row center window.
++     * Keep the entire toast inside it as well as the 224-row 4:3 crop. */
++    int top = (EB_VIEWPORT_HEIGHT - 179) / 2 + 8, height = font_get_height(FONT_ID_TINY) * 2 + 14;
++    if (y < top || y >= top + height) return;
++    int left = (EB_VIEWPORT_WIDTH - popup_width) / 2;
++    for (int x = left; x < left + popup_width; x++)
++        if (x >= 0 && x < EB_VIEWPORT_WIDTH) {
++            pixels[x] = (y == top || y == top + height - 1 || x == left || x == left + popup_width - 1)
++                            ? PIXEL_RGB(203, 172, 90) : PIXEL_RGB(15, 19, 26);
++            if (ppu_track_party_pixels) ppu_party_pixels[y][x] = 2;
++        }
++    draw_text(y, top + 5, (EB_VIEWPORT_WIDTH - achievement_toast_text_width(current.header)) / 2,
++              current.header, PIXEL_RGB(203, 172, 90), pixels);
++    draw_text(y, top + 8 + font_get_height(FONT_ID_TINY),
++              (EB_VIEWPORT_WIDTH - achievement_toast_text_width(current.line)) / 2,
++              current.line, PIXEL_RGB(245, 231, 186), pixels);
++}
+diff --git a/src/game/achievement_toast.h b/src/game/achievement_toast.h
+new file mode 100644
+index 00000000..21b5d9ae
+--- /dev/null
++++ b/src/game/achievement_toast.h
+@@ -0,0 +1,18 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later
++ * On-screen toast for achievement unlocks and RetroAchievements status lines.
++ * Kept outside the serialized game state. */
++#ifndef EB_ACHIEVEMENT_TOAST_H
++#define EB_ACHIEVEMENT_TOAST_H
++#include "core/types.h"
++
++/* Queue a two-line toast. Both strings are copied. chime plays the unlock
++ * sound (when the player has it enabled) as the toast appears. */
++void achievement_toast_post(const char *header, const char *line, bool chime);
++/* Once per rendered frame: advance the queue. */
++void achievement_toast_prepare(void);
++void achievement_toast_draw_scanline(int y, pixel_t *pixels);
++/* Drop anything queued or showing (used by selftests). */
++void achievement_toast_clear(void);
++/* Pixel width a line of toast text needs (selftests check bounds). */
++int achievement_toast_text_width(const char *text);
++#endif
+diff --git a/src/game/audio.c b/src/game/audio.c
+index 1b2ed184..26f325b3 100644
+--- a/src/game/audio.c
++++ b/src/game/audio.c
+@@ -159,7 +159,9 @@ void audio_shutdown(void) {
+ }
+ 
+ void change_music(uint16_t track_id) {
+-    if (!apu) return;
++    /* Keep the track id even without an audio device: game logic and
++     * RetroAchievements read CURRENT_MUSIC_TRACK to know the scene. */
++    if (!apu) { audio_state.current_music_track = track_id; return; }
+     if (track_id == audio_state.current_music_track) return;
+ 
+     /* Assembly line 14-16: STOP_SOUND_EFFECT when transitions are enabled */
+diff --git a/src/game/battle.c b/src/game/battle.c
+index 8903e80f..004c5804 100644
+--- a/src/game/battle.c
++++ b/src/game/battle.c
+@@ -1,4 +1,3 @@
+-#include "game/eb_achievements.h"
+ #include "platform/pc_options.h"
+ /*
+  * Battle system core, utility functions for combat.
+@@ -5259,7 +5258,6 @@ StepResult mode_step_battle(ModeState *ms) {
+             break;
+ 
+         case BTL_VICTORY: {
+-            eb_achievements_victory(bt.enemies_in_battle_ids, bt.enemies_in_battle);
+             maternalbound_battle_sprites_victory();
+             /* enemies_are_dead (lines 3050-3158) */
+             st->battle_result = 0;
+@@ -6058,7 +6056,6 @@ static const uint16_t iw_flash_colors[7] = {
+  * (verbatim from the blocking instant_win_handler): entity disable, the
+  * battle text window, the money deposit, battler re-init, and the EXP split. */
+ static void iw_victory_setup(void) {
+-    eb_achievements_victory(bt.enemies_in_battle_ids, bt.enemies_in_battle);
+     /* Disable all entities during the victory sequence */
+     disable_all_entities();
+ 
+diff --git a/src/game/companion_achievements.c b/src/game/companion_achievements.c
+deleted file mode 100644
+index bdc68d39..00000000
+--- a/src/game/companion_achievements.c
++++ /dev/null
+@@ -1,464 +0,0 @@
+-/* SPDX-License-Identifier: GPL-3.0-or-later
+- * EarthBound adapter. The reusable event engine is independently MIT licensed.
+- * This module is deliberately outside the serialized game state. */
+-#include "eb_achievements.h"
+-#include <stdio.h>
+-#include <stdlib.h>
+-#include <string.h>
+-#include <time.h>
+-#include <errno.h>
+-#include <math.h>
+-#include <companion_achievements.h>
+-#include "cJSON.h"
+-#include "game/game_state.h"
+-#include "game/maternalbound.h"
+-#include "game/text.h"
+-#include "game/ending.h"
+-#include "core/mode_stack.h"
+-#include "data/assets.h"
+-#include "include/binary.h"
+-#include "platform/platform.h"
+-#include "platform/pc_options.h"
+-#include "snes/ppu.h"
+-#include "include/pad.h"
+-#include "include/constants.h"
+-#ifdef _WIN32
+-#include <windows.h>
+-#include <io.h>
+-#else
+-#include <sys/stat.h>
+-#include <sys/file.h>
+-#include <unistd.h>
+-#include <fcntl.h>
+-#endif
+-
+-#include "earthbound_catalog.h"
+-static ca_engine engine;
+-static bool enabled, quiet, reconciled, expanded_profile;
+-static char profile[4096], edition[40];
+-static const char *notices[CA_MAX_ACHIEVEMENTS];
+-static size_t notice_read, notice_write;
+-static const char *shown;
+-static uint64_t notice_start;
+-static int popup_width;
+-static bool browser_active;
+-static size_t browser_selection;
+-#ifdef _WIN32
+-static HANDLE lock_handle = INVALID_HANDLE_VALUE;
+-static bool wide_path(const char *path, wchar_t *out) {
+- return MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, path, -1, out, 4096) != 0;
+-}
+-static FILE *open_file(const char *path, const char *mode) {
+- wchar_t p[4096], m[16];
+- if (!wide_path(path,p) || !MultiByteToWideChar(CP_UTF8,0,mode,-1,m,16)) return NULL;
+- return _wfopen(p,m);
+-}
+-#else
+-static int lock_handle = -1;
+-#define open_file fopen
+-#endif
+-static void close_store(void) {
+-#ifdef _WIN32
+- if (lock_handle != INVALID_HANDLE_VALUE) CloseHandle(lock_handle);
+- lock_handle = INVALID_HANDLE_VALUE;
+-#else
+- if (lock_handle >= 0) close(lock_handle);
+- lock_handle = -1;
+-#endif
+- enabled = false;
+-}
+-static bool directory_one(const char *p) {
+-#ifdef _WIN32
+- wchar_t w[4096];
+- return wide_path(p,w) && (CreateDirectoryW(w,NULL) || GetLastError()==ERROR_ALREADY_EXISTS);
+-#else
+- return mkdir(p,0700)==0 || errno==EEXIST;
+-#endif
+-}
+-static bool directories(const char *path) {
+- char p[4096]; size_t length=strlen(path);
+- if (!length || length>=sizeof(p)-64) return false;
+- memcpy(p,path,length+1);
+- for (size_t i=1;i<length;i++) if (p[i]=='/' || p[i]=='\\') {
+-  char c=p[i]; p[i]=0;
+-  /* Skip the drive prefix and the leading UNC separators. */
+-  if (!(i==2 && p[1]==':') && p[i-1]!='/' && p[i-1]!='\\' && !directory_one(p)) return false;
+-  p[i]=c;
+- }
+- return directory_one(p);
+-}
+-static bool store(void *context, const ca_state *states, size_t count) {
+- (void)context;
+- cJSON *root=cJSON_CreateObject(), *items=cJSON_CreateArray();
+- if (!root || !items) {cJSON_Delete(root);cJSON_Delete(items);return false;}
+- cJSON_AddNumberToObject(root,"schema",1);
+- cJSON_AddStringToObject(root,"gameId","earthbound");
+- cJSON_AddStringToObject(root,"edition",edition);
+- cJSON_AddItemToObject(root,"achievements",items);
+- for(size_t i=0;i<count;i++) {
+-  cJSON *item=cJSON_CreateObject();
+-  if (!item) {cJSON_Delete(root);return false;}
+-  cJSON_AddStringToObject(item,"id",definitions[i].id);
+-  cJSON_AddNumberToObject(item,"progress",states[i].progress);
+-  cJSON_AddNumberToObject(item,"unlockedAt",(double)states[i].unlocked_at);
+-  cJSON_AddItemToArray(items,item);
+- }
+- char *json=cJSON_Print(root); cJSON_Delete(root);
+- if(!json)return false;
+- char temp[4102]; snprintf(temp,sizeof(temp),"%s.tmp",profile);
+- FILE *f=open_file(temp,"wb"); bool ok=false;
+- if(f) {
+-  size_t length=strlen(json);
+-  ok=fwrite(json,1,length,f)==length && fflush(f)==0;
+-#ifdef _WIN32
+-  if(ok)ok=_commit(_fileno(f))==0;
+-#else
+-  if(ok)ok=fsync(fileno(f))==0;
+-#endif
+-  if(fclose(f)!=0)ok=false;
+-  if(ok) {
+-#ifdef _WIN32
+-   wchar_t src[4096],dst[4096];
+-   ok=wide_path(temp,src)&&wide_path(profile,dst)&&MoveFileExW(src,dst,MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH);
+-#else
+-   ok=rename(temp,profile)==0;
+-#endif
+-  }
+- }
+- cJSON_free(json);
+- if(!ok)fprintf(stderr,"Achievements: could not save progress; no unlock notification was issued.\n");
+- return ok;
+-}
+-static void notify(void *context,const ca_definition *d,const ca_state *s) {
+- (void)context;(void)s;
+- fprintf(stderr,"Achievement unlocked: %s%s\n",d->title,quiet?" (existing story progress)":"");
+- if(!quiet && notice_write<CA_MAX_ACHIEVEMENTS)notices[notice_write++]=d->title;
+-}
+-static bool number(cJSON *n, double maximum) {
+- return cJSON_IsNumber(n) && isfinite(n->valuedouble) && n->valuedouble>=0 && n->valuedouble<=maximum && floor(n->valuedouble)==n->valuedouble;
+-}
+-static bool restore(FILE *f) {
+- char text[16385]; size_t length=fread(text,1,sizeof(text)-1,f);
+- if(ferror(f) || !feof(f) || length==sizeof(text)-1)return false;
+- text[length]=0;
+- const char *end=NULL; cJSON *root=cJSON_ParseWithLengthOpts(text,length+1,&end,1);
+- if(!root)return false;
+- cJSON *schema=cJSON_GetObjectItemCaseSensitive(root,"schema"), *game=cJSON_GetObjectItemCaseSensitive(root,"gameId"), *mode=cJSON_GetObjectItemCaseSensitive(root,"edition"), *items=cJSON_GetObjectItemCaseSensitive(root,"achievements");
+- bool ok=cJSON_IsObject(root)&&number(schema,1)&&schema->valuedouble==1&&cJSON_IsString(game)&&strcmp(game->valuestring,"earthbound")==0&&cJSON_IsString(mode)&&strcmp(mode->valuestring,edition)==0&&cJSON_IsArray(items);
+- bool seen[sizeof(definitions)/sizeof(definitions[0])]={0};
+- cJSON *item;
+- cJSON_ArrayForEach(item,items) {
+-  if(!ok)break;
+-  cJSON *id=cJSON_GetObjectItemCaseSensitive(item,"id"), *p=cJSON_GetObjectItemCaseSensitive(item,"progress"), *t=cJSON_GetObjectItemCaseSensitive(item,"unlockedAt");
+-  ok=cJSON_IsObject(item)&&cJSON_IsString(id)&&number(p,UINT32_MAX)&&number(t,253402300799.0);
+-  size_t i=0;
+-  if(ok)for(;i<engine.count;i++)if(strcmp(id->valuestring,definitions[i].id)==0)break;
+-  if(!ok || i==engine.count || seen[i]){ok=false;break;}
+-  seen[i]=true;ok=ca_restore(&engine,id->valuestring,(uint32_t)p->valuedouble,(uint64_t)t->valuedouble);
+- }
+- if(ok) {
+-  /* Sparse pilot profiles retain their original timestamps. Only newly added
+-   * counters inherit the minimum number of victories actually recorded. */
+-  uint32_t known_wins=0;
+-  for(size_t i=0;i<engine.count;i++)if(seen[i] && strcmp(definitions[i].event,"battle.won")==0 && engine.states[i].progress>known_wins)known_wins=engine.states[i].progress;
+-  expanded_profile=false;
+-  for(size_t i=0;i<engine.count;i++)if(!seen[i]) {
+-   expanded_profile=true;
+-   if(strcmp(definitions[i].event,"battle.won")==0 && known_wins) {
+-    uint32_t progress=known_wins<definitions[i].target?known_wins:definitions[i].target;
+-    uint64_t timestamp=progress==definitions[i].target?(uint64_t)time(NULL):0;
+-    ok=ca_restore(&engine,definitions[i].id,progress,timestamp) && ok;
+-   }
+-  }
+- }
+- cJSON_Delete(root);return ok;
+-}
+-bool eb_achievements_init(const char *directory,bool shuffle) {
+- close_store();notice_read=notice_write=0;shown=NULL;reconciled=false;expanded_profile=false;browser_active=false;
+- if(!directory || !directories(directory))return false;
+- snprintf(edition,sizeof(edition),"%s%s",shuffle?"shuffle-":"",maternalbound_enabled()?"redux":"original");
+- snprintf(profile,sizeof(profile),"%s/earthbound-%s.json",directory,edition);
+- char lock[4102];snprintf(lock,sizeof(lock),"%s.lock",profile);
+-#ifdef _WIN32
+- wchar_t p[4096];if(!wide_path(lock,p))return false;
+- lock_handle=CreateFileW(p,GENERIC_READ|GENERIC_WRITE,0,NULL,OPEN_ALWAYS,FILE_ATTRIBUTE_NORMAL,NULL);
+- if(lock_handle==INVALID_HANDLE_VALUE)return false;
+-#else
+- lock_handle=open(lock,O_RDWR|O_CREAT,0600);
+- if(lock_handle<0)return false;
+- if(flock(lock_handle,LOCK_EX|LOCK_NB)!=0){close_store();return false;}
+-#endif
+- if(!ca_init(&engine,definitions,sizeof(definitions)/sizeof(definitions[0]),store,notify,NULL)){close_store();return false;}
+- errno=0; FILE *f=open_file(profile,"rb");
+- bool ok=f?restore(f):errno==ENOENT;
+- if(f)fclose(f);
+- if(!ok){fprintf(stderr,"Achievements: profile is unreadable or unsupported; left untouched: %s\n",profile);close_store();return false;}
+- if((!f || expanded_profile) && !store(NULL,engine.states,engine.count)){close_store();return false;}
+- enabled=true;atexit(close_store);
+- fprintf(stderr,"Achievements: local profile %s (%zu/%zu unlocked)\n",profile,ca_unlocked(&engine),engine.count);
+- return true;
+-}
+-static void event(const char *name,uint32_t amount) {
+- time_t now=time(NULL);
+- if(enabled && now>0)ca_event(&engine,name,amount,(uint64_t)now);
+-}
+-void eb_achievements_flag(uint16_t flag) {
+- for(size_t i=0;i<sizeof(flag_rules)/sizeof(flag_rules[0]);i++)
+-  if(flag_rules[i].flag==flag)event(flag_rules[i].event,1);
+-}
+-void eb_achievements_victory(const uint16_t *enemies,uint16_t count) {
+- event("battle.won",1);
+- for(size_t r=0;r<sizeof(enemy_rules)/sizeof(enemy_rules[0]);r++)
+-  for(uint16_t i=0;i<count;i++)if(enemies[i]==enemy_rules[r].enemy){event(enemy_rules[r].event,1);break;}
+-}
+-void eb_achievements_loaded(void) {reconciled=false;browser_active=false;}
+-void eb_achievements_credits(void) {
+- bool previous=quiet;quiet=!reconciled;
+- if(event_flag_get(EVENT_FLAG_WIN_GIEGU))event("ending.credits",1);
+- quiet=previous;
+-}
+-static uint32_t progress_for(const char *name) {
+- uint32_t progress=0;
+- for(size_t i=0;i<engine.count;i++)if(strcmp(definitions[i].event,name)==0 && engine.states[i].progress>progress)progress=engine.states[i].progress;
+- return progress;
+-}
+-static void snapshot(const char *name,uint32_t value) {
+- uint32_t previous=progress_for(name);
+- if(value>previous)event(name,value-previous);
+-}
+-static uint32_t photographs(void) {
+- const uint8_t *data=ASSET_DATA(ASSET_ENDING_PHOTOGRAPHER_CFG_BIN);
+- size_t size=ASSET_SIZE(ASSET_ENDING_PHOTOGRAPHER_CFG_BIN);
+- if(!data || size<NUM_PHOTOS*PHOTOGRAPHER_CFG_ENTRY_SIZE)return 0;
+- uint32_t count=0;
+- for(size_t i=0;i<NUM_PHOTOS;i++)if(event_flag_get(read_u16_le(data+i*PHOTOGRAPHER_CFG_ENTRY_SIZE+PHOTOGRAPHER_CFG_EVENT_FLAG)))count++;
+- return count;
+-}
+-static void reconcile(bool silent) {
+- quiet=silent;
+- for(size_t i=0;i<sizeof(flag_rules)/sizeof(flag_rules[0]);i++)
+-  if(event_flag_get(flag_rules[i].flag))event(flag_rules[i].event,1);
+- /* A victory proves this earlier visit even though FLG_STEP_PAST clears after it. */
+- if(event_flag_get(EVENT_FLAG_WIN_GIEGU))event("story.cave-past",1);
+- uint32_t level=0;unsigned party=0;
+- for(size_t i=0;i<4;i++)if(party_characters[i].level>level)level=party_characters[i].level;
+- for(size_t i=0;i<game_state.player_controlled_party_count && i<6;i++) {
+-  unsigned member=game_state.party_members[i];if(member>=1 && member<=4)party|=1u<<(member-1);
+- }
+- snapshot("snapshot.level",level);
+- snapshot("snapshot.photos",photographs());
+- if(party==15)snapshot("snapshot.party",1);
+- quiet=false;
+-}
+-static int text_width(const char *text) {
+- int result=0;for(;*text;text++)result+=font_get_width(FONT_ID_TINY,ascii_to_eb_char(*text)-0x50)+1;
+- return result;
+-}
+-void eb_achievements_prepare(bool gameplay) {
+- if(!enabled)return;
+- if(gameplay) {
+-  reconcile(!reconciled);
+-  reconciled=true;
+- }
+- uint64_t now=platform_timer_ticks(), frequency=platform_timer_ticks_per_sec();
+- if(shown && frequency && now-notice_start>=frequency*4)shown=NULL;
+- if(!shown && notice_read<notice_write) {
+-  shown=notices[notice_read++];notice_start=now;
+-  if(pc_options.achievement_sound)platform_audio_achievement_chime();
+-  popup_width=text_width(shown)+20;
+-  if(popup_width<180)popup_width=180;
+-  if(popup_width>234)popup_width=234;
+- }
+-}
+-static void draw_text_color(int y,int top,int left,const char *text,pixel_t color,pixel_t *pixels) {
+- int row=y-top;
+- if(row<0 || row>=font_get_height(FONT_ID_TINY))return;
+- for(;*text;text++) {
+-  uint8_t idx=ascii_to_eb_char(*text)-0x50;
+-  const uint8_t *glyph=font_get_glyph(FONT_ID_TINY,idx);
+-  int width=font_get_width(FONT_ID_TINY,idx);
+-  if(glyph)for(int col=0;col<width && col<8;col++)if(!(glyph[row]&(0x80>>col))) {
+-   int x=left+col;if(x>=0 && x<EB_VIEWPORT_WIDTH)pixels[x]=color;
+-  }
+-  left+=width+1;
+- }
+-}
+-static void draw_text(int y,int top,int left,const char *text,pixel_t *pixels) {
+- draw_text_color(y,top,left,text,PIXEL_RGB(245,231,186),pixels);
+-}
+-bool eb_achievements_browser_active(void) {return browser_active;}
+-void eb_achievements_browser_open(void) {browser_active=true;browser_selection=0;}
+-void eb_achievements_browser_input(uint16_t pressed) {
+- if(pressed&PAD_CANCEL){browser_active=false;return;}
+- size_t count=sizeof(definitions)/sizeof(definitions[0]);
+- if((pressed&PAD_UP) && browser_selection)browser_selection--;
+- if((pressed&PAD_DOWN) && browser_selection+1<count)browser_selection++;
+- if(pressed&PAD_LEFT)browser_selection=browser_selection>=5?browser_selection-5:0;
+- if(pressed&PAD_RIGHT)browser_selection=browser_selection+5<count?browser_selection+5:count-1;
+-}
+-static void draw_description(int y,int top,int left,const char *text,pixel_t *pixels) {
+- char line[128];int width=0;size_t used=0;unsigned row=0;
+- while(*text && row<3) {
+-  const char *word=text;while(*text && *text!=' ')text++;
+-  size_t length=(size_t)(text-word);char part[128];
+-  if(length>=sizeof(part))length=sizeof(part)-1;
+-  memcpy(part,word,length);part[length]=0;
+-  int next=text_width(part)+(used?text_width(" "):0);
+-  if(used && width+next>216) {
+-   line[used]=0;draw_text(y,top+(int)row*10,left,line,pixels);
+-   row++;used=0;width=0;
+-  }
+-  if(row>=3)break;
+-  if(used && used+1<sizeof(line)){line[used++]=' ';width+=text_width(" ");}
+-  if(used+length<sizeof(line)){memcpy(line+used,part,length);used+=length;width+=text_width(part);}
+-  while(*text==' ')text++;
+- }
+- if(used && row<3){line[used]=0;draw_text(y,top+(int)row*10,left,line,pixels);}
+-}
+-static void draw_browser(int y,pixel_t *pixels) {
+- const int top=(EB_VIEWPORT_HEIGHT-164)/2,left=(EB_VIEWPORT_WIDTH-240)/2;
+- if(y<top || y>=top+164)return;
+- pixel_t gold=PIXEL_RGB(236,195,89),dim=PIXEL_RGB(150,153,160);
+- for(int x=left;x<left+240;x++) {
+-  pixels[x]=(y==top || y==top+163 || x==left || x==left+239)?gold:PIXEL_RGB(15,19,26);
+-  /* Host UI stays in screen space when the scenery moves fractionally. */
+-  if(ppu_track_party_pixels)ppu_party_pixels[y][x]=2;
+- }
+- char label[96];size_t count=sizeof(definitions)/sizeof(definitions[0]);
+- snprintf(label,sizeof(label),"ACHIEVEMENTS %zu / %zu",enabled?ca_unlocked(&engine):0,count);
+- draw_text(y,top+7,left+10,label,pixels);
+- size_t start=(browser_selection/5)*5;
+- static const uint8_t star[8]={0x18,0x18,0x7e,0x3c,0x3c,0x66,0x42,0x00};
+- static const uint8_t lock[8]={0x3c,0x42,0x42,0x7e,0x7e,0x66,0x7e,0x00};
+- for(size_t i=start;i<count && i<start+5;i++) {
+-  int rowtop=top+24+(int)(i-start)*13;
+-  bool unlocked=enabled && engine.states[i].unlocked_at;
+-  if(i==browser_selection && y>=rowtop-2 && y<rowtop+10)
+-   for(int x=left+5;x<left+235;x++)pixels[x]=PIXEL_RGB(42,48,58);
+-  int iconrow=y-rowtop;
+-  if(iconrow>=0 && iconrow<8)for(int col=0;col<8;col++)
+-   if((unlocked?star:lock)[iconrow]&(0x80>>col))pixels[left+10+col]=unlocked?gold:dim;
+-  draw_text_color(y,rowtop,left+25,definitions[i].title,unlocked?gold:dim,pixels);
+- }
+- if(!enabled)draw_text(y,top+95,left+10,"Tracking is disabled for this session.",pixels);
+- else {
+-  const ca_state *state=&engine.states[browser_selection];
+-  if(state->unlocked_at) {
+-   time_t stamp=(time_t)state->unlocked_at;struct tm *date=localtime(&stamp);
+-   if(date)strftime(label,sizeof(label),"Earned %Y-%m-%d",date);
+-   else snprintf(label,sizeof(label),"Earned");
+-  } else snprintf(label,sizeof(label),"Progress %u / %u",state->progress,definitions[browser_selection].target);
+-  draw_text(y,top+94,left+10,label,pixels);
+- }
+- draw_description(y,top+108,left+10,definitions[browser_selection].description,pixels);
+- snprintf(label,sizeof(label),"%zu-%zu / %zu",start+1,start+5<count?start+5:count,count);
+- draw_text_color(y,top+148,left+10,label,dim,pixels);
+- draw_text_color(y,top+140,left+10,"Up/Down select  Left/Right page",dim,pixels);
+- draw_text_color(y,top+150,left+110,"B / Select back",dim,pixels);
+-}
+-void eb_achievements_draw_scanline(int y,pixel_t *pixels) {
+- if(browser_active && font_get_glyph(FONT_ID_TINY,0)){draw_browser(y,pixels);return;}
+- if(!shown || !font_get_glyph(FONT_ID_TINY,0))return;
+- /* The tightest supported crop is Zoom In's 179-row center window.
+-  * Keep the entire toast inside it as well as the 224-row 4:3 crop. */
+- int top=(EB_VIEWPORT_HEIGHT-179)/2+8,height=font_get_height(FONT_ID_TINY)*2+14;
+- if(y<top || y>=top+height)return;
+- int left=(EB_VIEWPORT_WIDTH-popup_width)/2;
+- for(int x=left;x<left+popup_width;x++)if(x>=0 && x<EB_VIEWPORT_WIDTH) {
+-  pixels[x]=(y==top || y==top+height-1 || x==left || x==left+popup_width-1)?PIXEL_RGB(203,172,90):PIXEL_RGB(15,19,26);
+-  if(ppu_track_party_pixels)ppu_party_pixels[y][x]=2;
+- }
+- draw_text(y,top+5,(EB_VIEWPORT_WIDTH-text_width("ACHIEVEMENT UNLOCKED"))/2,"ACHIEVEMENT UNLOCKED",pixels);
+- draw_text(y,top+8+font_get_height(FONT_ID_TINY),(EB_VIEWPORT_WIDTH-text_width(shown))/2,shown,pixels);
+-}
+-/* Invoked only by the opt-in, isolated native test entry point. */
+-static bool state_for(const char *id,uint32_t progress) {
+- for(size_t i=0;i<engine.count;i++)if(strcmp(definitions[i].id,id)==0)return engine.states[i].progress==progress;
+- return false;
+-}
+-bool eb_achievements_selftest(void) {
+- if(!enabled || ca_unlocked(&engine)!=0)return false;
+- event_flag_set(421);event_flag_set(515);
+- if(ca_unlocked(&engine))return false;
+- extern bool battle_achievements_selftest(bool victories);
+- if(!battle_achievements_selftest(false) || ca_unlocked(&engine) || progress_for("battle.won"))return false;
+- if(!battle_achievements_selftest(true) || !state_for("getting-the-hang",5) || !state_for("wins-25",5))return false;
+- /* The real ending consumer must not award credits before Giygas is defeated. */
+- ModeState credits={0};credits.ending.phase=EN_CR_HOLD;credits.ending.hold_counter=1;
+- mode_step_ending(&credits);if(!state_for("credits",0))return false;
+- for(size_t i=0;i<sizeof(flag_rules)/sizeof(flag_rules[0]);i++) {
+-  size_t before=ca_unlocked(&engine);event_flag_clear(flag_rules[i].flag);event_flag_set(flag_rules[i].flag);
+-  if(ca_unlocked(&engine)!=before+1)return false;
+-  event_flag_set(flag_rules[i].flag);if(ca_unlocked(&engine)!=before+1)return false;
+- }
+- /* Normal victories and instant wins both report the actual encounter roster. */
+- extern bool battle_achievements_win_fixture(uint16_t enemy,bool instant);
+- if(!battle_achievements_win_fixture(183,false) || !state_for("kraken",0))return false;
+- if(!battle_achievements_win_fixture(226,false) || !state_for("mini-barf",1))return false;
+- if(!battle_achievements_win_fixture(182,false) || !state_for("kraken",1))return false;
+- for(unsigned i=8;i<100;i++)if(!battle_achievements_win_fixture(7,true))return false;
+- if(!state_for("wins-100",100) || !state_for("wins-25",25))return false;
+- /* Distinct photos come from the pack's photographer table, not a guessed range. */
+- const uint8_t *photos=ASSET_DATA(ASSET_ENDING_PHOTOGRAPHER_CFG_BIN);
+- if(!photos || ASSET_SIZE(ASSET_ENDING_PHOTOGRAPHER_CFG_BIN)<NUM_PHOTOS*PHOTOGRAPHER_CFG_ENTRY_SIZE)return false;
+- uint16_t first_photo=read_u16_le(photos+PHOTOGRAPHER_CFG_EVENT_FLAG);
+- event_flag_set(first_photo);eb_achievements_prepare(true);
+- if(!state_for("photo-one",1) || !state_for("photo-eight",1))return false;
+- eb_achievements_prepare(true);if(!state_for("photo-eight",1))return false;
+- game_state.player_controlled_party_count=game_state.party_count=3;
+- game_state.party_members[0]=1;game_state.party_members[1]=2;game_state.party_members[2]=3;
+- party_characters[0].level=24;eb_achievements_prepare(true);
+- if(!state_for("party-four",0) || !state_for("level-25",24))return false;
+- for(unsigned i=1;i<NUM_PHOTOS;i++)event_flag_set(read_u16_le(photos+i*PHOTOGRAPHER_CFG_ENTRY_SIZE+PHOTOGRAPHER_CFG_EVENT_FLAG));
+- game_state.player_controlled_party_count=game_state.party_count=4;
+- for(unsigned i=0;i<4;i++)game_state.party_members[i]=i+1;
+- party_characters[0].level=50;
+- eb_achievements_prepare(true);
+- if(!state_for("photo-all",32) || !state_for("party-four",1) || !state_for("level-50",50))return false;
+- credits.ending.phase=EN_CR_HOLD;credits.ending.hold_counter=1;mode_step_ending(&credits);
+- if(ca_unlocked(&engine)!=engine.count)return false;
+- /* Restoring an older game state cannot remove achievements or refill counters. */
+- event_flag_clear(73);event_flag_clear(422);party_characters[0].level=1;
+- for(unsigned i=0;i<NUM_PHOTOS;i++)event_flag_clear(read_u16_le(photos+i*PHOTOGRAPHER_CFG_ENTRY_SIZE+PHOTOGRAPHER_CFG_EVENT_FLAG));
+- eb_achievements_loaded();eb_achievements_prepare(true);
+- if(ca_unlocked(&engine)!=engine.count || !state_for("wins-100",100) || !state_for("photo-all",32))return false;
+- /* Scan every title against the cropped framebuffer bounds. */
+- pixel_t line[EB_VIEWPORT_WIDTH+16];unsigned changed=0;
+- for(size_t i=0;i<engine.count;i++) {
+-  shown=definitions[i].title;popup_width=text_width(shown)+20;
+-  if(popup_width>234)return false;
+-  if(popup_width<180)popup_width=180;
+-  for(int y=-1;y<=EB_VIEWPORT_HEIGHT;y++) {
+-   for(size_t x=0;x<sizeof(line)/sizeof(line[0]);x++)line[x]=0x4321;
+-   eb_achievements_draw_scanline(y,line+8);
+-   for(size_t x=0;x<sizeof(line)/sizeof(line[0]);x++)if(line[x]!=0x4321) {
+-    if(x<8+(EB_VIEWPORT_WIDTH-234)/2 || x>=8+(EB_VIEWPORT_WIDTH+234)/2 || y<0 || y>=EB_VIEWPORT_HEIGHT)return false;
+-    changed++;
+-   }
+-  }
+- }
+- /* The browser is read-only, navigates the last partial page, and fits every
+-  * selection inside the tightest supported crop without touching guards. */
+- ca_state saved[CA_MAX_ACHIEVEMENTS];memcpy(saved,engine.states,sizeof(saved));
+- engine.states[0].unlocked_at=0;engine.states[0].progress=0;
+- eb_achievements_browser_open();
+- for(size_t i=0;i<engine.count;i++) {
+-  browser_selection=i;
+-  for(int y=-1;y<=EB_VIEWPORT_HEIGHT;y++) {
+-   for(size_t x=0;x<sizeof(line)/sizeof(line[0]);x++)line[x]=0x4321;
+-   eb_achievements_draw_scanline(y,line+8);
+-   for(size_t x=0;x<sizeof(line)/sizeof(line[0]);x++)if(line[x]!=0x4321) {
+-    if(x<8+(EB_VIEWPORT_WIDTH-240)/2 || x>=8+(EB_VIEWPORT_WIDTH+240)/2 || y<(EB_VIEWPORT_HEIGHT-179)/2 || y>=(EB_VIEWPORT_HEIGHT+179)/2){fprintf(stderr,"Achievement browser bounds: entry=%zu x=%zu y=%d\n",i,x,y);return false;}
+-   }
+-  }
+- }
+- eb_achievements_browser_input(PAD_RIGHT|PAD_DOWN);if(browser_selection!=engine.count-1)return false;
+- eb_achievements_browser_input(PAD_LEFT);if(browser_selection!=engine.count-6)return false;
+- eb_achievements_browser_input(PAD_CANCEL);if(browser_active)return false;
+- if(memcmp(saved+1,engine.states+1,sizeof(saved)-sizeof(saved[0])))return false;
+- memcpy(engine.states,saved,sizeof(saved));
+- shown=NULL;notice_read=0;eb_achievements_prepare(false);
+- fprintf(stderr,"Achievement browser: all 46 selections, locked/earned icons, cropped bounds, paging and cancel PASS\n");
+- fprintf(stderr,"Achievement full set: %zu definitions, story setters, normal/instant/defeat consumers, credits guard, unique photos, levels, rollback and all popup bounds PASS\n",engine.count);
+- return changed>0;
+-}
+diff --git a/src/game/eb_achievements.h b/src/game/eb_achievements.h
+deleted file mode 100644
+index 265c13ec..00000000
+--- a/src/game/eb_achievements.h
++++ /dev/null
+@@ -1,16 +0,0 @@
+-/* SPDX-License-Identifier: GPL-3.0-or-later */
+-#ifndef EB_COMPANION_ACHIEVEMENTS_H
+-#define EB_COMPANION_ACHIEVEMENTS_H
+-#include "core/types.h"
+-bool eb_achievements_init(const char *directory, bool shuffle);
+-void eb_achievements_flag(uint16_t flag);
+-void eb_achievements_victory(const uint16_t *enemies, uint16_t count);
+-void eb_achievements_prepare(bool gameplay);
+-void eb_achievements_loaded(void);
+-void eb_achievements_credits(void);
+-void eb_achievements_draw_scanline(int y, pixel_t *pixels);
+-bool eb_achievements_browser_active(void);
+-void eb_achievements_browser_open(void);
+-void eb_achievements_browser_input(uint16_t pressed);
+-bool eb_achievements_selftest(void);
+-#endif
+diff --git a/src/game/ending.c b/src/game/ending.c
+index 3bef999f..c851ec47 100644
+--- a/src/game/ending.c
++++ b/src/game/ending.c
+@@ -6,7 +6,6 @@
+  */
+ 
+ #include "game/ending.h"
+-#include "game/eb_achievements.h"
+ #include "game/overworld.h"
+ #include "game/text.h"
+ #include "game/game_state.h"
+@@ -1345,7 +1344,6 @@ static void restore_credits_photo_frame(void) {
+  */
+ StepResult mode_step_ending(ModeState *st) {
+     EndingState *s = &st->ending;
+-    if(s->phase>=EN_CR_SETUP && s->phase<=EN_CR_HOLD) eb_achievements_credits();
+ 
+     /* Self-heal the credits assets: a savestate restored into a later EN_CR_*
+      * phase may not have run EN_CR_SETUP in this process. No-op outside credits
+diff --git a/src/game/flyover.c b/src/game/flyover.c
+index 0aea09c9..758ddadf 100644
+--- a/src/game/flyover.c
++++ b/src/game/flyover.c
+@@ -16,6 +16,7 @@
+  *   UNDRAW_FLYOVER_TEXT          (undraw_flyover_text.asm, 29 lines)
+  */
+ 
++#include "game/retroachievements.h"
+ #include "game/flyover.h"
+ #include "core/mode_stack.h"
+ #include "game/display_text.h"
+@@ -672,6 +673,8 @@ StepResult mode_step_flyover(ModeState *st) {
+ 
+         /* FO_COFFEETEA (coffeetea_scene) */
+         case FOP_CT_FADEOUT1:
++            /* RetroAchievements: the ROM's scrolling text enables HDMA 5+6. */
++            ra_set_hdmaen(0x60);
+             /* flyover_fade_out_blocking(1, 1, 0): ramp down, delay 1, no mosaic. */
+             if (s->ramp_delay_left > 0) { s->ramp_delay_left--; return STEP_RESULT_CONTINUE(); }
+             ppu.mosaic = 0;
+@@ -844,6 +847,7 @@ StepResult mode_step_flyover(ModeState *st) {
+ 
+         case FOP_CT_DONE:
+             fade_in(1, 1);
++            ra_set_hdmaen(0);
+             return STEP_RESULT_POP(0);
+ 
+         case FOP_RTC_FLUSH:
+diff --git a/src/game/game_state.c b/src/game/game_state.c
+index 723014bc..e16c82ca 100644
+--- a/src/game/game_state.c
++++ b/src/game/game_state.c
+@@ -1,4 +1,3 @@
+-#include "game/eb_achievements.h"
+ #include "game/game_state.h"
+ #include "game/battle.h"
+ #include "game/inventory.h"
+@@ -49,11 +48,8 @@ void event_flag_set(uint16_t flag) {
+     /* Assembly SET_EVENT_FLAG (set_event_flag.asm:15) does DEC first:
+      * flag IDs are 1-based (0 = EVENT_FLAG::NONE sentinel). */
+     if (flag == 0 || flag > EVENT_FLAG_COUNT) return;
+-    bool already_set = event_flag_get(flag);
+-    uint16_t achievement_flag = flag;
+     flag--;
+     event_flags[flag / 8] |= (1 << (flag % 8));
+-    if (!already_set) eb_achievements_flag(achievement_flag);
+ }
+ 
+ void event_flag_clear(uint16_t flag) {
+@@ -727,7 +723,6 @@ bool load_game(int slot) {
+     /* Keep the Threed recovery, but do not advance the solo Winters story. */
+     repair_jeff_join_story_flag();
+ 
+-    eb_achievements_loaded();
+     return true;
+ }
+ 
+diff --git a/src/game/map_loader.c b/src/game/map_loader.c
+index 637f4ee2..c2319eb2 100644
+--- a/src/game/map_loader.c
++++ b/src/game/map_loader.c
+@@ -879,6 +879,14 @@ uint32_t get_npc_config_text_pointer2(uint16_t npc_id) {
+ }
+ 
+ /* Look up tileset ID from tileset_combo via TILESET_TABLE */
++static uint16_t get_tileset_id(uint16_t tileset_combo);
++
++/* LOADED_MAP_TILESET equivalent: the ROM stores the tileset ID alongside the
++ * loaded combo; the port derives it from the combo it keeps. */
++uint16_t map_loader_loaded_tileset_id(void) {
++    return ow.loaded_map_tile_combo < 0 ? 0 : get_tileset_id((uint16_t)ow.loaded_map_tile_combo);
++}
++
+ static uint16_t get_tileset_id(uint16_t tileset_combo) {
+     if (!tileset_table_data) return 0;
+     size_t offset = (size_t)tileset_combo * 2;
+diff --git a/src/game/map_loader.h b/src/game/map_loader.h
+index c812a89e..b4bfb85a 100644
+--- a/src/game/map_loader.h
++++ b/src/game/map_loader.h
+@@ -65,6 +65,8 @@ void load_map_at_sector(uint16_t sector_x, uint16_t sector_y);
+  * Assembly sets LOADED_MAP_TILE_COMBO = -1 in RELOAD_MAP (line 10)
+  * and RELOAD_MAP_AT_POSITION (line 28). */
+ void invalidate_loaded_tileset_combo(void);
++/* Tileset ID of the currently loaded map sector (ROM LOADED_MAP_TILESET). */
++uint16_t map_loader_loaded_tileset_id(void);
+ 
+ /* Refill the full tilemap and collision grids from current camera position.
+  * Port of LOAD_INITIAL_MAP_DATA (asm/overworld/map/load_initial_map_data.asm). */
+diff --git a/src/game/retroachievements.h b/src/game/retroachievements.h
+new file mode 100644
+index 00000000..828d3b36
+--- /dev/null
++++ b/src/game/retroachievements.h
+@@ -0,0 +1,45 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later
++ * RetroAchievements (Casual mode) for Original EarthBound.
++ *
++ * The official EarthBound set reads SNES work RAM. This port keeps the game's
++ * state in C structures, so retroachievements.c presents a virtual SNES RAM
++ * built from those structures. Implemented in port/unix/platform; builds
++ * without the rcheevos library get inert stubs. */
++#ifndef EB_RETROACHIEVEMENTS_H
++#define EB_RETROACHIEVEMENTS_H
++#include <stdbool.h>
++#include <stdint.h>
++
++/* Start the client when enabled in the configuration and the session is the
++ * unmodified Original edition (not Redux, not a Story Shuffle seed). */
++void ra_init(bool original_edition);
++/* Once per game logic frame, at the end-of-frame point. */
++void ra_frame(void);
++/* While the game is paused: keep server traffic moving without evaluating. */
++void ra_idle(void);
++/* A quick-save was restored: achievement progress restarts from the loaded
++ * state, as RetroAchievements requires for loaded states. */
++void ra_state_loaded(void);
++/* The game returned to the title screen. */
++void ra_game_reset(void);
++void ra_shutdown(void);
++bool ra_active(void);
++/* Development check: evaluate a saved set file locally (no network, nothing
++ * submitted) and optionally print key virtual RAM values at probe_frame. */
++bool ra_offline_init(const char *set_path, int probe_frame);
++
++/* Read the virtual SNES work RAM (0x000000-0x01FFFF). Exposed for selftests. */
++uint32_t ra_read_memory(uint32_t address, uint8_t *buffer, uint32_t num_bytes);
++/* ROM-free selftest of the address translation (run by --selftest-pc). */
++bool ra_memory_selftest(void);
++
++/* Stand-ins for SNES CPU stack contents that some achievements read.
++ * Hooks in the game record the value the original routine would have kept
++ * at that stack address; it reads back until cleared. */
++void ra_stack_set8(uint16_t address, uint8_t value);
++void ra_stack_set16(uint16_t address, uint16_t value);
++void ra_stack_clear(uint16_t address, uint16_t length);
++/* Screen-effect register values for scenes the set detects through them. */
++void ra_set_hdmaen(uint8_t value);
++void ra_set_dma_vram_dest(uint16_t value);
++#endif
+diff --git a/src/game/retroachievements_memory.c b/src/game/retroachievements_memory.c
+new file mode 100644
+index 00000000..4586c7d3
+--- /dev/null
++++ b/src/game/retroachievements_memory.c
+@@ -0,0 +1,258 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later
++ * Virtual SNES work RAM for the RetroAchievements EarthBound set.
++ *
++ * Addresses are offsets into the US ROM's WRAM ($7E0000), computed from the
++ * game's own RAM layout (asm/bankconfig/common/ram.asm, US build). The save
++ * blocks keep the ROM's byte layout in this port, so they are exposed as-is;
++ * other variables are re-encoded from their C counterparts. Anything not
++ * mapped reads as zero. */
++#include "game/retroachievements.h"
++#include <string.h>
++#include "core/memory.h"
++#include "core/math.h"
++#include "entity/entity.h"
++#include "game/audio.h"
++#include "game/battle.h"
++#include "game/game_state.h"
++#include "game/overworld.h"
++#include "game/window.h"
++#include "game/map_loader.h"
++#include "game/fade.h"
++#include "game/display_text.h"
++#include "snes/ppu.h"
++
++/* The save structures must match the ROM byte-for-byte to be exposed raw. */
++_Static_assert(sizeof(GameState) == 473, "GameState no longer matches the ROM layout");
++_Static_assert(sizeof(CharStruct) == 95, "CharStruct no longer matches the ROM layout");
++_Static_assert(sizeof(Battler) == 78, "Battler no longer matches the ROM layout");
++
++enum {
++    WRAM_SIZE_BYTES = 0x20000,
++    A_FRAME_COUNTER = 0x0002,
++    A_BG1SC_MIRROR = 0x0011,
++    A_HDMAEN_MIRROR = 0x001F,
++    A_FADE_PARAMETERS = 0x0028,
++    A_DMA_COPY_VRAM_DEST = 0x0097,
++    A_LOADED_MAP_TILE_COMBO = 0x436E,
++    A_LOADED_MAP_PALETTE = 0x4370,
++    A_LOADED_MAP_TILESET = 0x4372,
++    A_BATTLE_INITIATIVE = 0x4DBC,
++    A_WINDOW_TAIL = 0x88E2,
++    A_OPEN_WINDOW_TABLE = 0x88E4, OPEN_WINDOW_IDS = 53,
++    A_CURRENT_FOCUS_WINDOW = 0x8958,
++    A_TEXT_SUB_REGISTER_BACKUP = 0x97D0,
++    A_ENEMIES_IN_BATTLE = 0x9F8A,
++    A_ITEM_DROPPED = 0xAA10,
++    A_RAND_A = 0x0024,
++    A_PAD_STATE = 0x0065,
++    A_PALETTES = 0x0200,
++    A_ENTITY_ABS_X = 0x0B8E,
++    A_ENTITY_ABS_Y = 0x0BCA,
++    A_STACK = 0x1C00, A_STACK_END = 0x1F00,
++    A_INTERACTING_NPC_ID = 0x5D62,
++    A_OVERWORLD_STATUS_SUPPRESSION = 0x5D98,
++    A_BATTLE_MODE_FLAG = 0x9643,
++    A_GAME_STATE = 0x97F5,
++    A_PARTY_CHARACTERS = 0x99CE,
++    A_EVENT_FLAGS = 0x9C08,
++    A_ENEMIES_IN_BATTLE_IDS = 0x9F8C,
++    A_BATTLERS_TABLE = 0x9FAC,
++    SNES_BATTLER_COUNT = 32,
++    A_GIYGAS_PHASE = 0xA97A,
++    A_CURRENT_MUSIC_TRACK = 0xB53B,
++};
++
++static uint8_t stack_shim[A_STACK_END - A_STACK];
++/* Screen-effect registers the port does not mirror; set by hooks. */
++static uint8_t hdmaen_mirror;
++static uint16_t dma_copy_vram_dest;
++void ra_set_hdmaen(uint8_t value) { hdmaen_mirror = value; }
++void ra_set_dma_vram_dest(uint16_t value) { dma_copy_vram_dest = value; }
++
++void ra_stack_set8(uint16_t address, uint8_t value) {
++    if (address >= A_STACK && address < A_STACK_END) stack_shim[address - A_STACK] = value;
++}
++void ra_stack_set16(uint16_t address, uint16_t value) {
++    ra_stack_set8(address, (uint8_t)value);
++    ra_stack_set8((uint16_t)(address + 1), (uint8_t)(value >> 8));
++}
++void ra_stack_clear(uint16_t address, uint16_t length) {
++    for (uint32_t a = address; a < (uint32_t)address + length; a++) ra_stack_set8((uint16_t)a, 0);
++}
++
++/* Little-endian byte `index` of a 16-bit value. */
++static uint8_t le16(uint16_t value, uint32_t index) { return index ? (uint8_t)(value >> 8) : (uint8_t)value; }
++static uint8_t le32(uint32_t value, uint32_t index) { return (uint8_t)(value >> (8 * index)); }
++
++/* WINDOW_STATS: eight 82-byte records (structs.asm window_stats). The port's
++ * WindowInfo keeps the same fields; a free slot reads as the ROM's id -1. */
++enum { A_WINDOW_STATS = 0x8650, WINDOW_STATS_SIZE = 82, SNES_WINDOWS = 8 };
++static uint8_t window_byte(uint32_t slot, uint32_t o) {
++    if (slot >= MAX_WINDOWS) return 0;
++    const WindowInfo *w = &win.windows[slot];
++    if (!w->active) return (o >= 4 && o < 6) ? 0xFF : 0;
++    if (o < 2) return le16((uint16_t)(int16_t)w->prev, o);
++    if (o < 4) return le16((uint16_t)(int16_t)w->next, o - 2);
++    if (o < 6) return le16(w->id, o - 4);
++    if (o < 8) return le16(w->x, o - 6);
++    if (o < 10) return le16(w->y, o - 8);
++    if (o < 12) return le16(w->width, o - 10);
++    if (o < 14) return le16(w->height, o - 12);
++    if (o < 16) return le16(w->text_x, o - 14);
++    if (o < 18) return le16(w->text_y, o - 16);
++    if (o < 19) return w->number_padding;
++    if (o < 21) return le16(w->curr_tile_attributes, o - 19);
++    if (o < 23) return le16(w->font, o - 21);
++    if (o < 27) return le32(w->working_memory, o - 23);
++    if (o < 31) return le32(w->argument_memory, o - 27);
++    if (o < 33) return le16(w->secondary_memory, o - 31);
++    if (o < 37) return le32(w->working_memory_storage, o - 33);
++    if (o < 41) return le32(w->argument_memory_storage, o - 37);
++    if (o < 43) return le16(w->secondary_memory_storage, o - 41);
++    if (o < 45) return le16(w->current_option, o - 43);
++    if (o < 47) return le16(w->menu_count, o - 45);
++    if (o < 49) return le16(w->selected_option, o - 47);
++    if (o < 51) return 0;
++    if (o < 53) return le16(w->menu_page_number, o - 51);
++    if (o < 55) return le16(w->tilemap_address, o - 53);
++    return 0;
++}
++
++static bool in(uint32_t a, uint32_t start, uint32_t size) { return a >= start && a < start + size; }
++
++static uint8_t read_byte(uint32_t a) {
++    if (in(a, A_GAME_STATE, sizeof(GameState))) return ((const uint8_t *)&game_state)[a - A_GAME_STATE];
++    if (in(a, A_PARTY_CHARACTERS, sizeof(CharStruct) * TOTAL_PARTY_COUNT))
++        return ((const uint8_t *)party_characters)[a - A_PARTY_CHARACTERS];
++    if (in(a, A_EVENT_FLAGS, sizeof(event_flags))) return event_flags[a - A_EVENT_FLAGS];
++    if (in(a, A_PALETTES, 512)) return le16(ert.palettes[(a - A_PALETTES) / 2], (a - A_PALETTES) & 1);
++    if (in(a, A_CURRENT_MUSIC_TRACK, 2)) return le16(audio_state.current_music_track, a - A_CURRENT_MUSIC_TRACK);
++    if (in(a, A_INTERACTING_NPC_ID, 2)) return le16(ow.interacting_npc_id, a - A_INTERACTING_NPC_ID);
++    if (in(a, A_OVERWORLD_STATUS_SUPPRESSION, 2))
++        return le16(ow.overworld_status_suppression, a - A_OVERWORLD_STATUS_SUPPRESSION);
++    if (in(a, A_ENEMIES_IN_BATTLE_IDS, 32)) {
++        uint32_t slot = (a - A_ENEMIES_IN_BATTLE_IDS) / 2;
++        return slot < MAX_ENEMY_ENCOUNTER_SLOTS ? le16(bt.enemies_in_battle_ids[slot], a & 1 ? 1 : 0) : 0;
++    }
++    if (in(a, A_BATTLERS_TABLE, sizeof(Battler) * SNES_BATTLER_COUNT)) {
++        uint32_t offset = a - A_BATTLERS_TABLE;
++        /* The port allocates fewer battler slots; the ROM's unused tail reads 0. */
++        return offset < sizeof(bt.battlers_table) ? ((const uint8_t *)bt.battlers_table)[offset] : 0;
++    }
++    if (in(a, A_LOADED_MAP_TILE_COMBO, 2)) return le16((uint16_t)ow.loaded_map_tile_combo, a - A_LOADED_MAP_TILE_COMBO);
++    if (in(a, A_LOADED_MAP_PALETTE, 2)) return le16((uint16_t)ow.loaded_map_palette, a - A_LOADED_MAP_PALETTE);
++    if (in(a, A_LOADED_MAP_TILESET, 2)) return le16(map_loader_loaded_tileset_id(), a - A_LOADED_MAP_TILESET);
++    if (in(a, A_BATTLE_INITIATIVE, 2)) return le16(bt.battle_initiative, a - A_BATTLE_INITIATIVE);
++    if (in(a, A_ENEMIES_IN_BATTLE, 2)) return le16(bt.enemies_in_battle, a - A_ENEMIES_IN_BATTLE);
++    if (in(a, A_ITEM_DROPPED, 2)) return le16(bt.item_dropped, a - A_ITEM_DROPPED);
++    if (in(a, A_WINDOW_TAIL, 2)) return le16((uint16_t)(int16_t)win.window_tail, a - A_WINDOW_TAIL);
++    if (in(a, A_OPEN_WINDOW_TABLE, OPEN_WINDOW_IDS * 2)) {
++        /* Window ID -> slot index, -1 when that window is not open. */
++        uint32_t id = (a - A_OPEN_WINDOW_TABLE) / 2;
++        uint16_t slot = 0xFFFF;
++        for (int i = 0; i < MAX_WINDOWS; i++)
++            if (win.windows[i].active && win.windows[i].id == id) { slot = (uint16_t)i; break; }
++        return le16(slot, (a - A_OPEN_WINDOW_TABLE) & 1);
++    }
++    if (in(a, A_CURRENT_FOCUS_WINDOW, 2))
++        return le16(win.current_focus_window == WINDOW_ID_NONE ? 0xFFFF : win.current_focus_window, a - A_CURRENT_FOCUS_WINDOW);
++    if (in(a, A_TEXT_SUB_REGISTER_BACKUP, 4)) return le32(dt.text_sub_register_backup, a - A_TEXT_SUB_REGISTER_BACKUP);
++    if (a == A_BG1SC_MIRROR) return ppu.bg_sc[0];
++    if (a == A_HDMAEN_MIRROR) return hdmaen_mirror;
++    if (in(a, A_DMA_COPY_VRAM_DEST, 2)) return le16(dma_copy_vram_dest, a - A_DMA_COPY_VRAM_DEST);
++    if (a == A_FADE_PARAMETERS) return (uint8_t)fade_state.step;
++    if (a == A_FADE_PARAMETERS + 1) return fade_state.delay;
++    if (in(a, A_WINDOW_STATS, WINDOW_STATS_SIZE * SNES_WINDOWS))
++        return window_byte((a - A_WINDOW_STATS) / WINDOW_STATS_SIZE, (a - A_WINDOW_STATS) % WINDOW_STATS_SIZE);
++    if (in(a, A_BATTLE_MODE_FLAG, 2)) return le16(bt.battle_mode_flag, a - A_BATTLE_MODE_FLAG);
++    if (in(a, A_GIYGAS_PHASE, 2)) return le16(bt.giygas_phase, a - A_GIYGAS_PHASE);
++    if (in(a, A_ENTITY_ABS_X, MAX_ENTITIES * 2))
++        return le16((uint16_t)entities.abs_x[(a - A_ENTITY_ABS_X) / 2], (a - A_ENTITY_ABS_X) & 1);
++    if (in(a, A_ENTITY_ABS_Y, MAX_ENTITIES * 2))
++        return le16((uint16_t)entities.abs_y[(a - A_ENTITY_ABS_Y) / 2], (a - A_ENTITY_ABS_Y) & 1);
++    if (in(a, A_PAD_STATE, 4)) return a - A_PAD_STATE < 2 ? le16(core.pad1_held, a - A_PAD_STATE) : 0;
++    if (a == A_FRAME_COUNTER) return (uint8_t)core.frame_counter;
++    if (in(a, A_RAND_A, 2)) return le16(rng_state.a, a - A_RAND_A);
++    /* $1E70 "dialogue progression": the set only reads it with Scaraba's gift
++     * NPCs (1162/1163), so present that conversation's value while either is
++     * the current interaction. */
++    if (in(a, 0x1E70, 2) && (ow.interacting_npc_id == 1162 || ow.interacting_npc_id == 1163))
++        return le16(53, a - 0x1E70);
++    if (in(a, A_STACK, A_STACK_END - A_STACK)) return stack_shim[a - A_STACK];
++    return 0;
++}
++
++uint32_t ra_read_memory(uint32_t address, uint8_t *buffer, uint32_t num_bytes) {
++    uint32_t n = 0;
++    for (; n < num_bytes && address + n < WRAM_SIZE_BYTES; n++) buffer[n] = read_byte(address + n);
++    return n;
++}
++
++/* ROM-free check that each original address reads the port's value with the
++ * ROM's byte layout. Run by --selftest-pc. Restores everything it touches. */
++static bool expect(uint32_t address, const uint8_t *want, uint32_t n) {
++    uint8_t got[8] = {0};
++    return ra_read_memory(address, got, n) == n && memcmp(got, want, n) == 0;
++}
++bool ra_memory_selftest(void) {
++    GameState saved_game = game_state;
++    CharStruct saved_party[TOTAL_PARTY_COUNT];
++    memcpy(saved_party, party_characters, sizeof(saved_party));
++    uint8_t saved_flags[sizeof(event_flags)];
++    memcpy(saved_flags, event_flags, sizeof(saved_flags));
++    uint16_t saved_palette = ert.palettes[0x21], saved_music = audio_state.current_music_track;
++    int16_t saved_combo = ow.loaded_map_tile_combo, saved_map_palette = ow.loaded_map_palette;
++    uint16_t saved_npc = ow.interacting_npc_id, saved_drop = bt.item_dropped;
++    WindowInfo saved_windows[MAX_WINDOWS];
++    memcpy(saved_windows, win.windows, sizeof(saved_windows));
++    uint8_t saved_focus = win.current_focus_window;
++    int8_t saved_step = fade_state.step;
++    uint8_t saved_stack = stack_shim[0x1E9E - A_STACK];
++
++    bool ok = true;
++    game_state.money_carried = 0x12345678u;
++    ok = ok && expect(A_GAME_STATE + 60, (const uint8_t[]){0x78, 0x56, 0x34, 0x12}, 4);
++    party_characters[1].items[3] = 206;
++    ok = ok && expect(0x9A53, (const uint8_t[]){206}, 1);
++    event_flags[0x5E] = 0x44;
++    ok = ok && expect(0x9C66, (const uint8_t[]){0x44}, 1);
++    ert.palettes[0x21] = 23280;
++    ok = ok && expect(0x0242, (const uint8_t[]){0xF0, 0x5A}, 2);
++    audio_state.current_music_track = 92;
++    ok = ok && expect(A_CURRENT_MUSIC_TRACK, (const uint8_t[]){92, 0}, 2);
++    ow.loaded_map_tile_combo = 17; ow.loaded_map_palette = 5;
++    ok = ok && expect(A_LOADED_MAP_TILE_COMBO, (const uint8_t[]){17, 0, 5, 0}, 4);
++    bt.item_dropped = 0x23;
++    ok = ok && expect(A_ITEM_DROPPED, (const uint8_t[]){0x23, 0}, 2);
++    memset(win.windows, 0, sizeof(win.windows));
++    win.windows[2].active = true; win.windows[2].id = 2; win.windows[2].argument_memory = 152;
++    ok = ok && expect(0x870F, (const uint8_t[]){152}, 1);              /* WINDOW_STATS[2].argument_memory */
++    ok = ok && expect(0x8654, (const uint8_t[]){0xFF, 0xFF}, 2);       /* free slot 0: id -1 */
++    ok = ok && expect(A_OPEN_WINDOW_TABLE + 4, (const uint8_t[]){2, 0}, 2);
++    ok = ok && expect(A_OPEN_WINDOW_TABLE, (const uint8_t[]){0xFF, 0xFF}, 2);
++    win.current_focus_window = 2;
++    ok = ok && expect(A_CURRENT_FOCUS_WINDOW, (const uint8_t[]){2, 0}, 2);
++    win.current_focus_window = WINDOW_ID_NONE;
++    ok = ok && expect(A_CURRENT_FOCUS_WINDOW, (const uint8_t[]){0xFF, 0xFF}, 2);
++    fade_state.step = -1;
++    ok = ok && expect(A_FADE_PARAMETERS, (const uint8_t[]){0xFF}, 1);
++    ra_stack_set8(0x1E9E, 197);
++    ok = ok && expect(0x1E9E, (const uint8_t[]){197}, 1);
++    ow.interacting_npc_id = 1162;
++    ok = ok && expect(0x1E70, (const uint8_t[]){53, 0}, 2);
++    ow.interacting_npc_id = 1;
++    ok = ok && expect(0x1E70, (const uint8_t[]){0, 0}, 2);
++    uint8_t edge[2];
++    ok = ok && ra_read_memory(0x1FFFF, edge, 2) == 1 && ra_read_memory(0x20000, edge, 1) == 0;
++
++    game_state = saved_game;
++    memcpy(party_characters, saved_party, sizeof(saved_party));
++    memcpy(event_flags, saved_flags, sizeof(saved_flags));
++    ert.palettes[0x21] = saved_palette; audio_state.current_music_track = saved_music;
++    ow.loaded_map_tile_combo = saved_combo; ow.loaded_map_palette = saved_map_palette;
++    ow.interacting_npc_id = saved_npc; bt.item_dropped = saved_drop;
++    memcpy(win.windows, saved_windows, sizeof(saved_windows));
++    win.current_focus_window = saved_focus; fade_state.step = saved_step;
++    stack_shim[0x1E9E - A_STACK] = saved_stack;
++    return ok;
++}
+diff --git a/src/game/text.c b/src/game/text.c
+index 17a5686f..e948f1a6 100644
+--- a/src/game/text.c
++++ b/src/game/text.c
+@@ -1,3 +1,4 @@
++#include "game/retroachievements.h"
+ #include "game/text.h"
+ #include "game/window.h"
+ #include "game/display_text.h"
+@@ -5,7 +6,6 @@
+ #include "game/game_state.h"
+ #include "game/settings.h"
+ #include "game/maternalbound.h"
+-#include "game/eb_achievements.h"
+ #include "game/inventory.h"
+ #include "game/overworld.h"
+ #include "game/audio.h"
+@@ -55,7 +55,10 @@ static const uint16_t *flavour_palettes = NULL;
+ 
+ /* VWF State */
+ 
+-uint8_t __attribute__((aligned(4))) vwf_buffer[VWF_BUFFER_SIZE];
++/* 16-byte aligned to match the declaration in text.h: other translation units
++ * may use aligned SSE stores on this buffer (a 4-byte alignment here crashed
++ * dialogue word-wrap whenever the linker placed it off a 16-byte boundary). */
++uint8_t __attribute__((aligned(16))) vwf_buffer[VWF_BUFFER_SIZE];
+ uint16_t vwf_x;        /* current pixel X position */
+ uint16_t vwf_tile;     /* current tile index in ert.buffer */
+ uint16_t vwf_pixels_rendered; /* tracks how many pixels rendered (savestate-captured) */
+@@ -2494,6 +2497,9 @@ StepResult mode_step_use_item(ModeState *ms) {
+             } else {
+                 st->item_id = get_character_item(st->char_id, st->item_slot) & 0xFF;
+             }
++            /* RetroAchievements: the ROM keeps the item being used in a stack
++             * local at $1E9E ("item last used" in the set's notes). */
++            ra_stack_set8(0x1E9E, (uint8_t)st->item_id);
+ 
+             /* Assembly lines 38-50: look up item config entry. A missing entry
+              * skips straight to the action-window setup with can_use=0 (the
+@@ -3840,14 +3846,6 @@ static const char *window_style_labels[6] = {
+ StepResult mode_step_settings_menu(ModeState *ms) {
+     SettingsMenuState *st = &ms->settings_menu;
+ 
+-    if (eb_achievements_browser_active()) {
+-        eb_achievements_browser_input(core.pad1_pressed);
+-        oam_clear();
+-        build_entity_draw_list();
+-        update_screen();
+-        return STEP_RESULT_CONTINUE();
+-    }
+-
+     switch ((SettingsMenuPhase)st->phase) {
+     case SET_BUILD: {
+         create_window(WINDOW_SETTINGS_MENU);
+@@ -3880,7 +3878,6 @@ StepResult mode_step_settings_menu(ModeState *ms) {
+             add_menu_item(sound_labels[sc], 12, 0, 11);
+             add_menu_item(window_style_labels[fl], 13, 0, 12);
+         }
+-        add_menu_item("Achievements", 14, 0, 13);
+         /* layout_and_print_menu_at_selection over open_window_and_print_menu:
+          * re-selects st->cursor (the row just toggled, see SettingsMenuState's
+          * doc comment) instead of always landing back on row 0. Safe here
+@@ -4073,14 +4070,6 @@ StepResult mode_step_settings_menu(ModeState *ms) {
+             st->phase = SET_BUILD;
+             return STEP_RESULT_CONTINUE();
+         }
+-        if (selection == 14) {
+-            eb_achievements_browser_open();
+-            oam_clear();
+-            build_entity_draw_list();
+-            update_screen();
+-            st->phase = SET_BUILD;
+-            return STEP_RESULT_CONTINUE();
+-        }
+         /* Cancel (B/Select) or unrecognized -> close. */
+         st->phase = SET_CLEANUP;
+         return STEP_RESULT_CONTINUE();
+diff --git a/src/game/text.h b/src/game/text.h
+index 34c4eb8a..cf751f20 100644
+--- a/src/game/text.h
++++ b/src/game/text.h
+@@ -128,7 +128,7 @@ void text_menus_savestate_recover(void);
+ void text_menus_resume_repaint(void);
+ 
+ /* VWF internal state (public for ending/cast name rendering + savestates) */
+-extern uint8_t vwf_buffer[VWF_BUFFER_SIZE];
++extern uint8_t __attribute__((aligned(16))) vwf_buffer[VWF_BUFFER_SIZE];
+ extern uint16_t vwf_x;
+ extern uint16_t vwf_tile;
+ extern uint16_t vwf_pixels_rendered;
+diff --git a/src/game/window.c b/src/game/window.c
+index 03c2a839..54659d4d 100644
+--- a/src/game/window.c
++++ b/src/game/window.c
+@@ -1,3 +1,4 @@
++#include "game/retroachievements.h"
+ #include "game/window.h"
+ #include "game/text.h"
+ #include "game/display_text.h"
+@@ -2044,6 +2045,10 @@ static StepResult sm_handle_input(WindowInfo *w, SelectionMenuState *st, bool *h
+             highlight_menu_item(w, w->current_option, 6, true);
+         w->selected_option = w->current_option;
+         clear_instant_printing();
++        /* RetroAchievements: a two-option prompt leaves Yes/No visible at
++         * DMA_COPY_VRAM_DEST in the ROM (F0 = first option, F9 = second). */
++        if (w->menu_count == 2)
++            ra_set_dma_vram_dest(w->current_option == 0 ? 0xF0 : 0xF9);
+         return STEP_RESULT_POP(sel->userdata);
+     }
+     /* Assembly checks B_BUTTON | SELECT_BUTTON for cancel (line 545-546) */
+diff --git a/src/game_main.c b/src/game_main.c
+index 9d0ca400..656a67e1 100644
+--- a/src/game_main.c
++++ b/src/game_main.c
+@@ -1,4 +1,5 @@
+-#include "game/eb_achievements.h"
++#include "game/achievement_toast.h"
++#include "game/retroachievements.h"
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
+@@ -400,7 +401,7 @@ static bool version_overlay_show = false;
+  * collide on screen: FPS sits in the top-right corner, version overlay in
+  * the bottom-right. */
+ static void combined_overlay_stamp_scanline(int y, pixel_t *pixels) {
+-    eb_achievements_draw_scanline(y, pixels);
++    achievement_toast_draw_scanline(y, pixels);
+     if (show_fps && font_get_glyph(FONT_ID_TINY, 0))
+         fps_overlay_stamp_scanline(y, pixels);
+     if (version_overlay_show)
+@@ -494,6 +495,10 @@ void host_process_frame(void) {
+      * and copies PALETTES → CGRAM when set. */
+     sync_palettes_to_cgram();
+ 
++    /* RetroAchievements evaluates once per game frame, at the point an
++     * emulator would (vblank), including fast-forwarded frames. */
++    ra_frame();
++
+     t1 = platform_timer_ticks();
+ 
+     /* Initialize frame-skip deadline on first call */
+@@ -606,7 +611,7 @@ void host_process_frame(void) {
+              * function (same pair the fx-suppression check below tests). */
+             version_overlay_show = (ow.zoom_mode == EB_ZOOM_OFF) && in_title_or_file_select;
+ 
+-            eb_achievements_prepare(mode_stack_has_any(GAME_MODE_OVERWORLD, GAME_MODE_BATTLE) || mode_stack_has_any(GAME_MODE_ENDING, GAME_MODE_ENDING));
++            achievement_toast_prepare();
+             fps_cb = combined_overlay_stamp_scanline;
+             platform_render_frame(fps_cb);
+         }
+@@ -1911,6 +1916,7 @@ StepResult mode_step_overworld(ModeState *mst) {
+              * boot_begin()/intro straight to the title/file-select
+              * screen. */
+             if (mode_child_result() == PAUSE_MENU_RESULT_RETURN_TO_TITLE) {
++                ra_game_reset();
+                 *st = (OverworldModeState){ .phase = OWP_BOOT_SETUP };
+                 return STEP_RESULT_CONTINUE();
+             }
+diff --git a/src/platform/pc_options.c b/src/platform/pc_options.c
+index 121a9934..d755021a 100644
+--- a/src/platform/pc_options.c
++++ b/src/platform/pc_options.c
+@@ -72,6 +72,9 @@ bool pc_options_load(const char *path) {
+                                          {"disable_cinematic_letterbox", &pc_options.disable_cinematic_letterbox, 0, 1},
+                                          {"press_skip_text", &pc_options.press_skip_text, 0, 1},
+                                          {"pause_unfocused", &pc_options.pause_unfocused, 0, 1},
++                                         {"ra_enabled", &pc_options.ra_enabled, 0, 1},
++                                         {"ra_spectator", &pc_options.ra_spectator, 0, 1},
++                                         {"ra_dump_set", &pc_options.ra_dump_set, 0, 1},
+                                          {"no_homesickness", &pc_options.no_homesickness, 0, 1},
+                                          {"no_dad_calls", &pc_options.no_dad_calls, 0, 1},
+                                          {"exp_multiplier", &pc_options.exp_multiplier, 1, 16},
+@@ -95,6 +98,10 @@ bool pc_options_load(const char *path) {
+             pc_options.music_volume = integer(value, pc_options.music_volume, 0, 100);
+         else if (!strcmp(key, "msu_dir"))
+             snprintf(pc_options.msu_dir, sizeof(pc_options.msu_dir), "%s", value);
++        else if (!strcmp(key, "ra_user"))
++            snprintf(pc_options.ra_user, sizeof(pc_options.ra_user), "%s", value);
++        else if (!strcmp(key, "ra_token"))
++            snprintf(pc_options.ra_token, sizeof(pc_options.ra_token), "%s", value);
+         else if (!strcmp(key, "shader_preset"))
+             snprintf(pc_options.shader_preset, sizeof(pc_options.shader_preset), "%s", value);
+         else if (!strncmp(key, "key.", 4)) {
+diff --git a/src/platform/pc_options.h b/src/platform/pc_options.h
+index 0ea13de7..8e7c9d5e 100644
+--- a/src/platform/pc_options.h
++++ b/src/platform/pc_options.h
+@@ -40,6 +40,8 @@ typedef struct {
+     int disable_cinematic_letterbox; /* Presentation only; keep scene timing. */
+     int press_skip_text;  /* A press finishes the page being typed. */
+     int pause_unfocused;  /* Pause while another application has focus. */
++    int ra_enabled, ra_spectator, ra_dump_set; /* RetroAchievements (Casual) */
++    char ra_user[64], ra_token[64];
+ } PcOptions;
+ extern PcOptions pc_options;
+ extern _Atomic bool pc_paused;

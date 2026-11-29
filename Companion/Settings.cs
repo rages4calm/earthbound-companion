@@ -10,7 +10,8 @@ public sealed class Settings {
  public string ShaderPreset{get;set;}="";
  public bool Scanlines{get;set;} public bool TiltShift{get;set;}=true;
  public bool OriginalTitleScreen{get;set;}
- public bool AchievementsEnabled{get;set;}=true;
+ public bool RetroAchievements{get;set;}
+ public string RaUser{get;set;}="";public string RaToken{get;set;}="";
  public bool AchievementSound{get;set;}=true;
  public bool WideFov{get;set;}=true;public bool ColorGrading{get;set;}=true;
  public bool NintendoFaceLabels{get;set;}
@@ -61,6 +62,8 @@ public sealed class Settings {
  }
  public void Validate(){
   ShaderPreset??="";
+  if(!RetroAchievementsAccount.SafeValue(RaUser)||!RetroAchievementsAccount.SafeValue(RaToken)){RaUser="";RaToken="";}
+  if(RaToken.Length==0)RetroAchievements=false;
   if(ShaderPreset.IndexOfAny(['\r','\n','\0'])>=0||Encoding.UTF8.GetByteCount(ShaderPreset)>1023)ShaderPreset="";
   Width=Math.Clamp(Width,640,7680);Height=Math.Clamp(Height,480,4320);Filter=Math.Clamp(Filter,0,2);Aspect=Math.Clamp(Aspect,0,2);
   Volume=Math.Clamp(Volume,0,100);MusicVolume=Math.Clamp(MusicVolume,0,100);Sprint=Math.Clamp(Sprint,0,2);
@@ -93,6 +96,9 @@ public sealed class Settings {
   var ini=new StringBuilder($"# Managed by EarthBound Companion\ncompanion=1\nwidth={Width}\nheight={Height}\nfullscreen={(Fullscreen?1:0)}\ninteger_scale={(IntegerScale?1:0)}\nfilter={Filter}\nvolume={Volume}\nmusic_volume={MusicVolume}\ninstant_text={(InstantText?1:0)}\npress_skip_text={(PressSkipText?1:0)}\npause_unfocused={(PauseUnfocused?1:0)}\ndisable_cinematic_letterbox={(CinematicLetterbox?0:1)}\nno_homesickness={(NoHomesickness?1:0)}\nno_dad_calls={(NoDadCalls?1:0)}\nexp_multiplier={Exp}\nmoney_multiplier={Money}\nfast_forward_multiplier={FastForward}\nquick_slot={QuickSlot}\ndeadzone={Deadzone}\nmsu_dir={Path.GetFullPath(Path.Combine(Root,"msu"))}\n");
   ini.AppendLine($"shader_preset={ShaderPreset}");
   ini.AppendLine($"achievement_sound={(AchievementSound?1:0)}");
+  bool ra=RetroAchievements&&RetroAchievementsAccount.Supported(this,SessionDirectory!=null);
+  ini.AppendLine($"ra_enabled={(ra?1:0)}");
+  if(ra){ini.AppendLine($"ra_user={RaUser}");ini.AppendLine($"ra_token={RaToken}");}
   for(int i=0;i<ActionCount;i++)ini.AppendLine($"key.{i}={Keys[i]}\nbutton.{i}={Buttons[i]}");
   Atomic(Path.Combine(directory,"earthbound.ini"),Encoding.UTF8.GetBytes(ini.ToString()));
  }

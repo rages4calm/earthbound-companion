@@ -3,8 +3,8 @@
     <OutputType>WinExe</OutputType><TargetFramework>net8.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <AssemblyName>EarthBound Companion</AssemblyName><Version>1.0.30</Version>
-    <InformationalVersion>1.0.30</InformationalVersion>
+    <AssemblyName>EarthBound Companion</AssemblyName><Version>1.0.31</Version>
+    <InformationalVersion>1.0.31</InformationalVersion>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <ApplicationIcon>Assets\earthbound-companion.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile><SelfContained>true</SelfContained><RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -12,5 +12,4 @@
   </PropertyGroup>
   <ItemGroup><EmbeddedResource Include="randomizer-layout.json" /><EmbeddedResource Include="progression-policy*.json" /><EmbeddedResource Include="..\research\msu-manifest.json" Link="msu-manifest.json" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Assets\earthbound-companion.ico" LogicalName="EarthBoundCompanion.AppIcon" /></ItemGroup>
-  <ItemGroup><EmbeddedResource Include="..\Achievements\earthbound.json" LogicalName="EarthBoundCompanion.AchievementCatalog" /></ItemGroup>
 </Project>

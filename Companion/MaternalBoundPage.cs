@@ -28,7 +28,7 @@ sealed partial class MainForm {
 
   var stages=new TableLayoutPanel(){Height=210,ColumnCount=2,RowCount=1,Margin=new Padding(0,4,0,8)};
   stages.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));stages.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,50));
-  stages.Controls.Add(PortCard("PLAYED AND TESTED",Theme.Green,"Completed Original/Redux playthrough reports\nNative shops, equipment and Jeff's Tools\nWidescreen and smooth scrolling\n46 offline achievements\nStory Shuffle v4 preservation checks\nSeparate story and seed saves"),0,0);
+  stages.Controls.Add(PortCard("PLAYED AND TESTED",Theme.Green,"Completed Original/Redux playthrough reports\nNative shops, equipment and Jeff's Tools\nWidescreen and smooth scrolling\nRetroAchievements for Original\nStory Shuffle v4 preservation checks\nSeparate story and seed saves"),0,0);
   stages.Controls.Add(PortCard("TESTING LIMITS",Theme.Gold,"Every optional story branch\nFull randomized progression\nEvery music transition and combat effect\nBroader hardware/controller testing\nNewer upstream changes are separate\nReport bugs for focused fixes"),1,0);
   page.Controls.Add(stages);
 
