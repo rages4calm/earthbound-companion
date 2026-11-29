@@ -1,0 +1,125 @@
+{
+  "passed": true,
+  "windows": {
+    "tag": "v1.0.30",
+    "latest": true,
+    "url": "https://github.com/rages4calm/earthbound-companion/releases/tag/v1.0.30",
+    "buildRun": 46230901884,
+    "layoutRun": 46230883584,
+    "nativeSHA256": "b6ec861bed7f7c16275b582adc7f3494afe2036036fcc32120a90b540426c236",
+    "localDownloadedZip": {
+      "passed": true,
+      "sha256": "625bfd35f3e588e6fe49bb65c38ae79ac0aa171b62b2f47fecbf072d53a06ce2",
+      "size": 129205911,
+      "files": 53,
+      "nativeMatchesTestedCandidate": true,
+      "zipIntegrity": true,
+      "privatePayloadsAbsent": true
+    },
+    "packagedUpdater": {
+      "passed": true,
+      "platform": "win-x64",
+      "restartedVersion": "1.0.30",
+      "message": "Update installed. Saves, settings and game data were preserved."
+    },
+    "nativeCandidateAssetRemovedBeforePublish": true
+  },
+  "ports": {
+    "tag": "v0.5.0-ports-preview.40",
+    "prerelease": true,
+    "url": "https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.40",
+    "buildRun": 46231101035,
+    "publisherRun": 46232017399,
+    "uploadDigestChecks": [
+      {
+        "name": "EarthBound-Companion-android-arm64-preview.apk",
+        "size": 66678217,
+        "digest": "sha256:73e4e1772d40d5ef76a8d6ad5e80687ea339374b533bc42e3b7ef681d1f4d79a"
+      },
+      {
+        "name": "EarthBound-Companion-android-x64-preview.apk",
+        "size": 67722587,
+        "digest": "sha256:dddb02b9f17c104cddcb333b1e4ff17d74acce3d6d9371e2970f063aa8db6161"
+      },
+      {
+        "name": "EarthBound-Companion-linux-x64-preview.tar.gz",
+        "size": 125451111,
+        "digest": "sha256:e8a1e8c15fd1b5f08f7770569bf177faf39ec78976fa8335d1d3e7865bc9d279"
+      },
+      {
+        "name": "EarthBound-Companion-osx-arm64-preview.tar.gz",
+        "size": 88699612,
+        "digest": "sha256:11f3e6c7fa2b47ce9b21d92a75a21a02dd0e8bad951cb504170c47a7b9b2f291"
+      },
+      {
+        "name": "EarthBound-Companion-osx-x64-preview.tar.gz",
+        "size": 93426416,
+        "digest": "sha256:0211f54df26fdaa143e06bd27905175c4fb702ee92824d81181cdb53896f8890"
+      }
+    ]
+  },
+  "buildCommits": {
+    "windows": "28e29f2",
+    "ports": "595320e"
+  },
+  "platformJobs": [
+    {
+      "name": "android",
+      "conclusion": "success"
+    },
+    {
+      "name": "windows-guard",
+      "conclusion": "success"
+    },
+    {
+      "name": "desktop (macos-15, osx-arm64)",
+      "conclusion": "success"
+    },
+    {
+      "name": "desktop (ubuntu-24.04, linux-x64)",
+      "conclusion": "success"
+    },
+    {
+      "name": "desktop (macos-15-intel, osx-x64)",
+      "conclusion": "success"
+    }
+  ],
+  "anonymousDownloads200": 6,
+  "supersededRuns": [
+    {
+      "id": 46230903893,
+      "status": "failure",
+      "reason": "check_portable_control_actions.py derived 'Msu' for PC_MSU; alias added for the 'MSU-1 toggle' label and rebuilt. No packages were produced by the failed run."
+    }
+  ],
+  "focusedChecks": {
+    "scope": "Windows, isolated scratch data, muted; owner saves untouched",
+    "f1Handoff": "Real windows driven by scan-coded key presses: 1.0.29 left the paused game in front with the launcher behind it; the new build brought the launcher above and in front, and the game back in front after Apply",
+    "f1NoLauncher": "Game started alone: 1.0.29 kept settings.request and stayed paused; new build resumed after 3 s and logged why",
+    "msuToggle": "M flipped the saved MSU setting off then on with an installed soundtrack read-only",
+    "selftests": "--selftest-pc includes F1 handoff/no-launcher resume and the M binding; launcher selftest covers legacy 21-action binding migration and duplicate-M handling; clean 28-patch stack compiles from pinned upstream and passes",
+    "reduxRun": false,
+    "nonWindowsDeviceRun": false
+  },
+  "issuesRepliedAndClosed": [
+    {
+      "issue": 23,
+      "comment": "https://github.com/rages4calm/earthbound-companion/issues/23#issuecomment-7251668191",
+      "state": "CLOSED"
+    },
+    {
+      "issue": 22,
+      "comment": "https://github.com/rages4calm/earthbound-companion/issues/22#issuecomment-7251668711",
+      "state": "CLOSED"
+    }
+  ],
+  "ownerInstallationsUpdated": {
+    "count": 2,
+    "payloadFilesVerifiedEach": 53,
+    "nonPackageFilesUnchanged": [
+      292,
+      41
+    ]
+  },
+  "fullCampaignVerified": false
+}
