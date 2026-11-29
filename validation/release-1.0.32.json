@@ -1,0 +1,96 @@
+{
+  "passed": true,
+  "windows": {
+    "tag": "v1.0.32",
+    "latest": true,
+    "buildRun": 46324448314,
+    "buildCommit": "71dc051",
+    "nativeSHA256": "409140156e64fafec0f81051585b82cc13e665ab3d25ec4abf221c453a05995d",
+    "zip": {
+      "sha256": "6ac18ec651d3fb801900ae05dfe68352517593cef8778222b614e571de523636",
+      "size": 129376297,
+      "files": 57,
+      "integrity": true,
+      "nativeMatchesTestedCandidate": true,
+      "privatePayloadsAbsent": true
+    },
+    "packagedUpdater": {
+      "ciPassed": true,
+      "localRunsPassed": 2
+    }
+  },
+  "ports": {
+    "tag": "v0.5.0-ports-preview.42",
+    "prerelease": true,
+    "buildRun": 46324450593,
+    "buildCommit": "71dc051",
+    "publisherRun": 46326080668,
+    "uploadDigestChecks": [
+      {
+        "name": "EarthBound-Companion-android-arm64-preview.apk",
+        "size": 66604476,
+        "digest": "sha256:f7748ab96a2916cbcafb8e590f2ffce2139e6781347d3e37c905349bb9df1d79"
+      },
+      {
+        "name": "EarthBound-Companion-android-x64-preview.apk",
+        "size": 67648846,
+        "digest": "sha256:b0c8eeaa3195e62d0d13976790a13f82d1a1aa080f1350477f4da677ddbaf3ce"
+      },
+      {
+        "name": "EarthBound-Companion-linux-x64-preview.tar.gz",
+        "size": 125559650,
+        "digest": "sha256:5247d059ef08c985138cd47473a30e62f9018276a50e33b72bb59b8653992748"
+      },
+      {
+        "name": "EarthBound-Companion-osx-arm64-preview.tar.gz",
+        "size": 88796089,
+        "digest": "sha256:71d7a18f1d58dbf3a3879bc577616cde17fa3f377987ec63732ff469f8406924"
+      },
+      {
+        "name": "EarthBound-Companion-osx-x64-preview.tar.gz",
+        "size": 93534253,
+        "digest": "sha256:745214b8585742d08ea5412ac73dac2d2c19edd954f175e9786ae18076d888a6"
+      }
+    ]
+  },
+  "platformJobs": [
+    {
+      "name": "windows-guard",
+      "conclusion": "success"
+    },
+    {
+      "name": "desktop (ubuntu-24.04, linux-x64)",
+      "conclusion": "success"
+    },
+    {
+      "name": "desktop (macos-15-intel, osx-x64)",
+      "conclusion": "success"
+    },
+    {
+      "name": "desktop (macos-15, osx-arm64)",
+      "conclusion": "success"
+    },
+    {
+      "name": "android",
+      "conclusion": "success"
+    }
+  ],
+  "anonymousDownloads200": 6,
+  "nativePatches": 30,
+  "newPatch": "native-windowless-input-dialogue.patch",
+  "fixes": {
+    "talkCheckOverlap": "Talk to / Check close the command, money and HP/PP windows before the dialogue box opens; confirmed on the Fourside checkpoint save",
+    "launcherTabReclick": "Clicking the current tab no longer rebuilds the page; confirmed with UI Automation",
+    "windowlessUserObjectLeak": "SDL RawInput disabled when headless or on the dummy/offscreen video driver; USER objects flat at 7 over 20 s (previously >1,500 in 6 s). Real window flat at 28-32, unchanged"
+  },
+  "normalPlayLeakCheck": "2 min in a real window: private memory 93-105 MB, ~600 handles, USER 24-29, GDI 21, all flat",
+  "ownerInstallationsUpdated": {
+    "count": 2,
+    "payloadFilesVerifiedEach": 54,
+    "nonPackageFilesUnchanged": [
+      302,
+      42
+    ]
+  },
+  "fullCampaignVerified": false
+}
