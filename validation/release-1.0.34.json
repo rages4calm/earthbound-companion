@@ -1,0 +1,45 @@
+{
+  "passed": true,
+  "windowsOnly": true,
+  "windows": {
+    "tag": "v1.0.34",
+    "latest": true,
+    "buildRun": 46537593070,
+    "buildCommit": "ac70abb",
+    "nativeSHA256": "426613af8ee87acd369835d019ff0b8e7271a6d3a70c69f61d304e11fa9ff7cb",
+    "nativeUnchangedFrom": "v1.0.33",
+    "zip": {
+      "sha256": "1cc142d45c48150a00b9762c7dff6ad24e204051c6ff0b6c953c92e5481e46b3",
+      "size": 129377624,
+      "files": 58,
+      "integrity": true,
+      "nativeMatchesTestedCandidate": true,
+      "privatePayloadsAbsent": true,
+      "recomplauncherJsonAtTop": true
+    },
+    "packagedUpdater": {
+      "ciPassed": true,
+      "localRunsPassed": 1
+    }
+  },
+  "ports": {
+    "tag": "v0.5.0-ports-preview.42",
+    "note": "Not rebuilt; Windows-only release."
+  },
+  "recompLauncher": {
+    "catalogId": "earthbound-companion-2",
+    "schemaValid": true,
+    "updaterOffWhenRECOMPLAUNCHER1": "UI Automation on the staged 1.0.34 launcher: Updates page shows only the RecompLauncher note (no Check/Install); without the variable the page is unchanged",
+    "inGameUpdater": "not compiled into release builds (no Check for Updates row), so no native change"
+  },
+  "anonymousDownloads200": 1,
+  "ownerInstallationsUpdated": {
+    "count": 2,
+    "payloadFilesVerifiedEach": 55,
+    "nonPackageFilesUnchanged": [
+      303,
+      42
+    ]
+  },
+  "fullCampaignVerified": false
+}
