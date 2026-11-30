@@ -4,11 +4,13 @@
 
 **Native EarthBound for Windows, with Linux, macOS and Android community previews. Includes a MaternalBound Redux adaptation, widescreen and ultrawide scenery, 1080p–4K output, MSU music, keyboard and controller support, save recovery, Story Shuffle v4 and RetroAchievements.**
 
+<a href="https://recomplauncher.com/game/earthbound-companion-2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 ## Platforms and latest downloads
 
 | Platform | Latest release | Package to choose |
 |---|---|---|
-| Windows x64 | [Companion 1.0.33](https://github.com/rages4calm/earthbound-companion/releases/latest) | Windows ZIP — official release |
+| Windows x64 | [Companion 1.0.34](https://github.com/rages4calm/earthbound-companion/releases/latest) | Windows ZIP — official release |
 | Linux x64 / SteamOS | [Platform preview.42](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.42) | `linux-x64` archive |
 | macOS Apple Silicon (ARM64) | [Platform preview.42](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.42) | `osx-arm64` archive |
 | macOS Intel (x64) | [Platform preview.42](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.42) | `osx-x64` archive |
@@ -27,7 +29,7 @@ Desktop and Android builds set up Original and Redux from your own clean USA ROM
 > **Community platform previews:** Linux x64/SteamOS, macOS Apple Silicon/Intel and Android ARM64/x64 share the native game core, settings, Story Shuffle and achievements. [Linux/macOS preview.42](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.42) · [Android preview.42](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.42) · [setup and coverage](docs/PORTABILITY.md). Android handheld users can hide the touch overlay in **Controls → Show touch controls**. New-platform gameplay still needs community testing.
 
 > [!NOTE]
-> **1.0.33 Windows maintenance release.** Copy on the file menu now copies a save to a free slot (it used to close the menu). Linux, macOS and Android get the fix with their next preview. [Release notes](docs/RELEASE-1.0.33.md) · [Scope and coverage](MAINTENANCE.md) · [Report a bug](https://github.com/rages4calm/earthbound-companion/issues/new?template=bug-report.yml).
+> **1.0.34 Windows release.** Adds RecompLauncher support: the ZIP carries recomplauncher.json, and when RecompLauncher starts the launcher its own updater stays off because RecompLauncher installs the updates. Nothing changes when you run the ZIP yourself. File-menu Copy arrived in [1.0.33](docs/RELEASE-1.0.33.md). [Release notes](docs/RELEASE-1.0.34.md) · [Scope and coverage](MAINTENANCE.md) · [Report a bug](https://github.com/rages4calm/earthbound-companion/issues/new?template=bug-report.yml).
 
 > [!NOTE]
 > **Windows 1.0.6 / platform preview.18 fix battle color blending and per-layer distortion in both editions, plus Redux death/retry cinematic bars and escalator running poses.** It supports Original EarthBound and Companion's pinned native MaternalBound Redux adaptation. The owner completed Redux through the credits, with equipment/stat boosts for final testing; community testers also report completing both editions. The Redux input remains `897d0083`, rather than automatically following newer upstream changes. Exhaustive campaign parity, full randomized progression and every combat/music combination remain unverified. [Redux version and coverage](MATERNALBOUND-NATIVE.md).

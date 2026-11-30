@@ -1,3 +1,7 @@
+# 1.0.34 (Windows) - RecompLauncher support
+
+The Windows ZIP includes recomplauncher.json, so RecompLauncher starts the Companion launcher and backs up Game/saves and UserData/settings.json. When RecompLauncher starts it (RECOMPLAUNCHER=1), the launcher's own update check and install are off, since RecompLauncher installs updates; run directly, nothing changes. See [release notes](docs/RELEASE-1.0.34.md).
+
 # 1.0.33 (Windows) - file-menu Copy
 
 Copy on the file menu works: it opens "Copy to where?" with the free slots and copies the save, both stored copies included, so Redux names and food are kept. B returns to the file's menu. Copy was previously not implemented and only closed the menu (issue #25). Windows only; Linux, macOS and Android get the fix with the next platform preview. See [release notes](docs/RELEASE-1.0.33.md).

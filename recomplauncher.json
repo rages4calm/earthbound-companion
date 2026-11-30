@@ -1,0 +1,9 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "EarthBound Companion",
+  "repo": "rages4calm/earthbound-companion",
+  "start": { "program": ["EarthBound Companion.exe"] },
+  "saves": ["{install}/Game/saves", "{install}/UserData/settings.json"],
+  "system": { "windows": { "version": "10" } }
+}

@@ -11,7 +11,7 @@ sealed partial class MainForm {
   Shown+=async(_,_)=>{
    if(captureMode||args.Contains("--layout-check"))return;
    var message=UpdateService.FinishPending(UpdateService.InstallDirectory);if(message!=null)Notify(message);
-   if(!UpdatePreferences.CheckOnStart)return;
+   if(!UpdatePreferences.CheckOnStart||UpdateService.ManagedByRecompLauncher)return;
    try{availableUpdate=await UpdateService.CheckAsync(UpdateService.InstallDirectory);if(availableUpdate.IsNewer&&!IsDisposed){updateNotice.Text="Update available";updateNotice.ForeColor=Theme.Gold;}}
    catch(Exception){ /* Offline/rate-limited checks never interrupt play. */ }
   };
@@ -20,6 +20,10 @@ sealed partial class MainForm {
  void UpdatesPage() {
   Header("Updates","Get the latest EarthBound Companion build without downloading and extracting it by hand.");
   page.Controls.Add(Theme.Text("Installed: "+UpdateService.CurrentVersion(UpdateService.InstallDirectory),13,Theme.Gold));
+  if(UpdateService.ManagedByRecompLauncher){
+   page.Controls.Add(Theme.Text(UpdateService.RecompLauncherNote+" New releases arrive through RecompLauncher, which keeps your saves and settings.",12));
+   return;
+  }
   page.Controls.Add(Theme.Text("Updates keep this folder in place, so your Steam shortcuts keep working. Your Original and Redux data, saves, seeds, settings and soundtrack stay here.",11,Theme.Muted));
   Check("Check when the launcher opens","Checks GitHub quietly. Updates only install when you press Install update.",UpdatePreferences.CheckOnStart,v=>UpdatePreferences.CheckOnStart=v);
   var summary=Theme.Text("Check for a newer release.",12);page.Controls.Add(summary);

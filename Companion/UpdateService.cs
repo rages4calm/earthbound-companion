@@ -72,6 +72,11 @@ public static partial class UpdateService {
     const string UserAgent = "EarthBoundCompanion-Updater";
     const long MaxPackageBytes = 2L << 30;
     public static Action<Uri, Uri?, int>? Trace;
+    /* RecompLauncher installs and updates the copies it starts and passes
+     * RECOMPLAUNCHER=1; a self-update there would replace files under it and
+     * break its version tracking, so the updater stays off. */
+    public static bool ManagedByRecompLauncher => Environment.GetEnvironmentVariable("RECOMPLAUNCHER") == "1";
+    public const string RecompLauncherNote = "RecompLauncher keeps this copy up to date.";
     public static bool UsingTestFeed => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(FeedVariable));
     public static bool RelaxedHosts => UsingTestFeed && !(Uri.TryCreate(Environment.GetEnvironmentVariable(FeedVariable), UriKind.Absolute, out var feed)
         && feed.Scheme == Uri.UriSchemeHttps && feed.IsDefaultPort && feed.Host == "api.github.com");

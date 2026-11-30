@@ -1,4 +1,4 @@
-param([string]$Version='1.0.33', [string]$NativeExePath='', [string]$ReduxHelperPath='', [string]$OriginalHelperPath='', [string]$ShaderRuntimePath='', [string]$WorkspaceRoot=$PSScriptRoot, [string]$PythonExe='')
+param([string]$Version='1.0.34', [string]$NativeExePath='', [string]$ReduxHelperPath='', [string]$OriginalHelperPath='', [string]$ShaderRuntimePath='', [string]$WorkspaceRoot=$PSScriptRoot, [string]$PythonExe='')
 $ErrorActionPreference='Stop'
 $isOfficial=$Version -match '^\d+\.\d+\.\d+$'
 $projectRoot=[IO.Path]::GetFullPath($WorkspaceRoot)
@@ -39,6 +39,8 @@ foreach($file in Get-ChildItem -LiteralPath (Join-Path $docs 'Mods') -File){Copy
 foreach($file in Get-ChildItem -LiteralPath (Join-Path $projectRoot 'EarthBound Companion\Licenses') -File){Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $app 'Licenses')}
 foreach($file in Get-ChildItem -LiteralPath (Join-Path $docs 'Licenses') -Filter 'librashader*' -File){Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $app 'Licenses') -Force}
 Copy-Item -LiteralPath (Join-Path $docs 'docs\RETROACHIEVEMENTS.md') -Destination (Join-Path $app 'RETROACHIEVEMENTS.md')
+# RecompLauncher reads this beside the launcher exe (top of the ZIP's folder).
+Copy-Item -LiteralPath (Join-Path $docs 'recomplauncher.json') -Destination (Join-Path $app 'recomplauncher.json')
 Copy-Item -LiteralPath (Join-Path $docs 'Licenses\rcheevos-LICENSE') -Destination (Join-Path $app 'Licenses')
 Copy-Item -LiteralPath (Join-Path $projectRoot '_BuildScratch\CoilSnake\LICENSE') -Destination (Join-Path $app 'Licenses\CoilSnake-LICENSE')
 Copy-Item -LiteralPath (Join-Path $projectRoot '_BuildScratch\CoilSnake\coilsnake\util\eb\exhal\COPYING.txt') -Destination (Join-Path $app 'Licenses\Exhal-COPYING.txt')
