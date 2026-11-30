@@ -1,0 +1,54 @@
+{
+  "passed": true,
+  "windowsOnly": true,
+  "windows": {
+    "tag": "v1.0.33",
+    "latest": true,
+    "buildRun": 46428485773,
+    "buildCommit": "2b3fa27",
+    "nativeSHA256": "426613af8ee87acd369835d019ff0b8e7271a6d3a70c69f61d304e11fa9ff7cb",
+    "zip": {
+      "sha256": "e6222fa3475a7b94d22a30b5353bd37b3b8bd6221b553510a60d611c4948a201",
+      "size": 129376811,
+      "files": 57,
+      "integrity": true,
+      "nativeMatchesTestedCandidate": true,
+      "privatePayloadsAbsent": true
+    },
+    "packagedUpdater": {
+      "ciPassed": true,
+      "localRunsPassed": 1
+    }
+  },
+  "ports": {
+    "tag": "v0.5.0-ports-preview.42",
+    "note": "Not rebuilt (owner: Windows-only fix). Patch 31 is shared code and ships with the next preview."
+  },
+  "anonymousDownloads200": 1,
+  "nativePatches": 31,
+  "newPatch": "native-file-select-copy.patch",
+  "cleanStackCheck": "31 patches applied to pinned upstream 76eacab reproduce the stack tree exactly",
+  "fixes": {
+    "fileMenuCopy": "Copy was unimplemented (closed the menu). Now SHOW_FILE_COPY_DIALOG + COPY_SAVE: free-slot list in the 1- or 2-choice window, raw copy of both stored blocks, B returns to the submenu"
+  },
+  "checks": {
+    "original": "slot 1 -> slot 3 byte-identical, slot 2 untouched, list shows the copy",
+    "redux": "owner Redux save (scratch copy), only slot 2 free: box lists '2:', B returns to submenu, copy byte-identical"
+  },
+  "issuesRepliedAndClosed": [
+    {
+      "issue": 25,
+      "comment": "https://github.com/rages4calm/earthbound-companion/issues/25#issuecomment-7279909521",
+      "state": "CLOSED"
+    }
+  ],
+  "ownerInstallationsUpdated": {
+    "count": 2,
+    "payloadFilesVerifiedEach": 54,
+    "nonPackageFilesUnchanged": [
+      303,
+      42
+    ]
+  },
+  "fullCampaignVerified": false
+}
