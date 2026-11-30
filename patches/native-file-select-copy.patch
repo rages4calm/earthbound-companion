@@ -1,0 +1,122 @@
+diff --git a/src/core/mode_stack.h b/src/core/mode_stack.h
+index 72bd561c..8d35ef00 100644
+--- a/src/core/mode_stack.h
++++ b/src/core/mode_stack.h
+@@ -2147,6 +2147,7 @@ typedef enum {
+     FM_CONFIG_RESULT,        /* settings menu popped -> back to FM_SELECT */
+     FM_QUIT_CONFIRM,         /* "Quit" row chosen: "Really quit?" Yes/No, WINDOW_QUIT_CONFIRM */
+     FM_QUIT_CONFIRM_RESULT,  /* Yes -> platform_request_quit(); No -> back to FM_SELECT */
++    FM_COPY_RESULT,          /* after the "Copy to where?" selection_menu(1) */
+ } FileMenuPhase;
+ 
+ typedef struct {
+diff --git a/src/game/game_state.c b/src/game/game_state.c
+index e16c82ca..7681d337 100644
+--- a/src/game/game_state.c
++++ b/src/game/game_state.c
+@@ -792,6 +792,26 @@ bool erase_save(int slot) {
+     return write_sram_version_word();
+ }
+ 
++/* Port of COPY_SAVE (copy_save_slot.asm) + COPY_SAVE_BLOCK: copies both raw
++ * blocks (primary and backup, header and checksums included) of one slot to
++ * another, so a Redux slot keeps its extra name/food fields unchanged. */
++bool copy_save(int from, int to) {
++    if (from < 0 || from >= SAVE_COUNT || to < 0 || to >= SAVE_COUNT || from == to)
++        return false;
++
++    SaveBlock *block = &ert.save_scratch;
++    for (int copy = 0; copy < SAVE_COPY_COUNT; copy++) {
++        size_t src = (size_t)(from * SAVE_COPY_COUNT + copy) * sizeof(SaveBlock);
++        size_t dst = (size_t)(to * SAVE_COPY_COUNT + copy) * sizeof(SaveBlock);
++        if (platform_save_read(block, src, sizeof(SaveBlock)) != sizeof(SaveBlock))
++            memset(block, 0, sizeof(*block));
++        if (!platform_save_write(block, dst, sizeof(SaveBlock)))
++            return false;
++    }
++
++    return write_sram_version_word();
++}
++
+ /* See the doc comment on the declaration in game_state.h. */
+ bool key_items_selftest(void) {
+     bool ok = true;
+diff --git a/src/game/game_state.h b/src/game/game_state.h
+index 4b4a1f7b..f847f1ac 100644
+--- a/src/game/game_state.h
++++ b/src/game/game_state.h
+@@ -333,6 +333,8 @@ void repair_jeff_join_story_flag(void);
+ /* Check phone-slot occupancy without applying/migrating live game state. */
+ bool save_game_slot_occupied(int slot);
+ bool erase_save(int slot);
++/* Copy both stored copies of save slot `from` to slot `to` (0-based). */
++bool copy_save(int from, int to);
+ 
+ /* Key Items pool self-test (Key Items pool feature, not a ROM routine):
+  * simulates a pre-feature save (a key item still sitting in a character's
+diff --git a/src/intro/file_select.c b/src/intro/file_select.c
+index 6ed8edcf..aa3a9fff 100644
+--- a/src/intro/file_select.c
++++ b/src/intro/file_select.c
+@@ -2153,10 +2153,31 @@ StepResult mode_step_file_menu(ModeState *ms) {
+                 fm_set_hp_meter_speed();
+                 return STEP_RESULT_POP(1);
+ 
+-            case 2: /* Copy, @MENU_COPY_SELECTED */
+-                close_all_windows();
+-                st->phase = FM_SELECT;
+-                continue;
++            case 2: /* Copy, @MENU_COPY_SELECTED -> SHOW_FILE_COPY_DIALOG */
++            {
++                int empty = 0;
++                for (int i = 0; i < SAVE_COUNT; i++)
++                    if (!save_game_slot_occupied(i)) empty++;
++                if (empty == 0) {   /* Copy is only offered with a free slot */
++                    st->phase = FM_SUBMENU;
++                    continue;
++                }
++                WindowInfo *cw = create_window(empty == 1 ? WINDOW_FILE_SELECT_COPY_1
++                                                          : WINDOW_FILE_SELECT_COPY_2);
++                if (cw) {
++                    set_instant_printing();
++                    set_focus_text_cursor(0, 0);
++                    print_string("Copy to where?");
++                    int row = 1;
++                    for (int i = 0; i < SAVE_COUNT; i++) {
++                        if (save_game_slot_occupied(i)) continue;
++                        char label[3] = { (char)('1' + i), ':', 0 };
++                        add_menu_item(label, (uint16_t)(i + 1), 0, (uint16_t)row++);
++                    }
++                }
++                print_menu_items();
++                return fm_push_selection(st, FM_COPY_RESULT, 1);
++            }
+ 
+             case 3: /* Delete, CONFIRM_FILE_DELETE (C1F2A8) */
+             {
+@@ -2212,6 +2233,25 @@ StepResult mode_step_file_menu(ModeState *ms) {
+             continue;
+         }
+ 
++        case FM_COPY_RESULT: {
++            /* SHOW_FILE_COPY_DIALOG tail: COPY_SAVE(current-1, choice-1),
++             * CLOSE_FOCUS_WINDOW; cancel returns to the submenu
++             * (@VALID_FILE_SELECTED), a copy closes everything and rebuilds
++             * the slot list (@MENU_OTHER_SELECTED). */
++            uint16_t to = fm_take_result(st);
++            int from = st->selected - 1;
++            close_focus_window();
++            if (to == 0) {
++                st->phase = FM_SUBMENU;
++                continue;
++            }
++            if (copy_save(from, to - 1))
++                save_files_present[to - 1] = 1;
++            close_all_windows();
++            st->phase = FM_SELECT;
++            continue;
++        }
++
+         /* existing-save Set Up cascade */
+         case FM_SETUP_TS: {
+             int e = fm_textspeed_build();

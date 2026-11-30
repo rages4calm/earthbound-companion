@@ -1,3 +1,7 @@
+# 1.0.33 (Windows) - file-menu Copy
+
+Copy on the file menu works: it opens "Copy to where?" with the free slots and copies the save, both stored copies included, so Redux names and food are kept. B returns to the file's menu. Copy was previously not implemented and only closed the menu (issue #25). Windows only; Linux, macOS and Android get the fix with the next platform preview. See [release notes](docs/RELEASE-1.0.33.md).
+
 # 1.0.32 / platform preview.42 - dialogue layout and stability
 
 Talk to and Check close the command menu, money and HP/PP windows before the dialogue opens, so the box no longer hides half the widened menu. Clicking the current launcher tab no longer rebuilds it. SDL RawInput controllers are disabled when the game runs without a window, fixing a window-object leak (about 250 per second) in headless and hidden-window runs; normal play is unchanged. See [release notes](docs/RELEASE-1.0.32.md).
