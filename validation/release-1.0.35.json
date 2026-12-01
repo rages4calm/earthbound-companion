@@ -1,0 +1,55 @@
+{
+  "passed": true,
+  "windowsOnly": true,
+  "windows": {
+    "tag": "v1.0.35",
+    "latest": true,
+    "buildRun": 46544081760,
+    "buildCommit": "9f01e34",
+    "nativeSHA256": "426613af8ee87acd369835d019ff0b8e7271a6d3a70c69f61d304e11fa9ff7cb",
+    "nativeUnchangedFrom": "v1.0.33",
+    "zip": {
+      "sha256": "5102e817d80384c1a03a6aaef1617675a304ce679be5ba0e4cdfb57384fd0d1d",
+      "size": 129377775,
+      "files": 58,
+      "integrity": true,
+      "nativeMatchesTestedCandidate": true,
+      "privatePayloadsAbsent": true
+    },
+    "packagedUpdater": {
+      "ciPassed": true,
+      "localRunsPassed": 1
+    }
+  },
+  "pushChecks": {
+    "Setup path checks": "success",
+    "Windows launcher layout checks": "success"
+  },
+  "recompLauncher": {
+    "saves": [
+      "{install}/Game/saves",
+      "{install}/UserData"
+    ],
+    "reason": "Redux/Story Shuffle saves live in UserData/ContentProfiles/*/Game/saves and UserData/Seeds/*/Game/saves; RecompLauncher '*' matches only the last path part (saves.rs look())",
+    "managedDetection": "RECOMPLAUNCHER==1 or {install}/recompdata exists",
+    "portableUpdaterChecks": 38,
+    "handOpened": "UI Automation: launcher opened by hand with recompdata shows only the RecompLauncher note; without it the page is unchanged",
+    "reviewedNotChanged": {
+      "updateNow": "native updater not compiled into releases; --update-now prints 'Updater not supported' and exits 1",
+      "easySetup": "no ROM-to-play argument exists",
+      "assetRename": "would strand the launcher updater, which matches EarthBound-Companion-Windows-v{version}.zip",
+      "logs": "crash reports cover the launcher RecompLauncher starts, not the game"
+    }
+  },
+  "anonymousDownloads200": 1,
+  "ownerInstallationsUpdated": {
+    "count": 2,
+    "payloadFilesVerifiedEach": 55,
+    "nonPackageFilesUnchanged": [
+      303,
+      42
+    ],
+    "recompdataPresent": false
+  },
+  "fullCampaignVerified": false
+}
