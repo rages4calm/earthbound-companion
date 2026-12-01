@@ -74,8 +74,12 @@ public static partial class UpdateService {
     public static Action<Uri, Uri?, int>? Trace;
     /* RecompLauncher installs and updates the copies it starts and passes
      * RECOMPLAUNCHER=1; a self-update there would replace files under it and
-     * break its version tracking, so the updater stays off. */
-    public static bool ManagedByRecompLauncher => Environment.GetEnvironmentVariable("RECOMPLAUNCHER") == "1";
+     * break its version tracking, so the updater stays off. A copy it
+     * installed also has {install}/recompdata, which ordinary installs never
+     * have, so the launcher opened by hand from that folder stays off too. */
+    public static bool ManagedByRecompLauncher => IsRecompLauncherInstall(InstallDirectory, Environment.GetEnvironmentVariable("RECOMPLAUNCHER"));
+    public static bool IsRecompLauncherInstall(string installDirectory, string? recompLauncherVariable) =>
+        recompLauncherVariable == "1" || Directory.Exists(Path.Combine(installDirectory, "recompdata"));
     public const string RecompLauncherNote = "RecompLauncher keeps this copy up to date.";
     public static bool UsingTestFeed => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(FeedVariable));
     public static bool RelaxedHosts => UsingTestFeed && !(Uri.TryCreate(Environment.GetEnvironmentVariable(FeedVariable), UriKind.Absolute, out var feed)

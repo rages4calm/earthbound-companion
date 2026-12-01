@@ -1,3 +1,7 @@
+# 1.0.35 (Windows) - RecompLauncher fixes
+
+RecompLauncher backups now cover the whole UserData folder, so Redux and Story Shuffle saves (kept under UserData/ContentProfiles and UserData/Seeds) are included; 1.0.34 backed up only Game/saves and settings.json. The launcher's updater also stays off in a folder RecompLauncher installed (it has a recompdata folder) when the launcher is opened by hand, not only when RecompLauncher starts it. See [release notes](docs/RELEASE-1.0.35.md).
+
 # 1.0.34 (Windows) - RecompLauncher support
 
 The Windows ZIP includes recomplauncher.json, so RecompLauncher starts the Companion launcher and backs up Game/saves and UserData/settings.json. When RecompLauncher starts it (RECOMPLAUNCHER=1), the launcher's own update check and install are off, since RecompLauncher installs updates; run directly, nothing changes. See [release notes](docs/RELEASE-1.0.34.md).

@@ -105,8 +105,8 @@ public static partial class UpdateService {
     }
     public static async Task<string> StageAsync(string install,UpdateRelease release,IProgress<UpdateProgress>? progress=null,CancellationToken cancel=default) {
         if(OperatingSystem.IsAndroid())throw new UpdateException("Android installs updates through its package installer.");
-        if(UpdateService.ManagedByRecompLauncher)throw new UpdateException(UpdateService.RecompLauncherNote);
         install=Path.GetFullPath(install).TrimEnd(Path.DirectorySeparatorChar);
+        if(UpdateService.IsRecompLauncherInstall(install,Environment.GetEnvironmentVariable("RECOMPLAUNCHER")))throw new UpdateException(UpdateService.RecompLauncherNote);
         if(!IsInstalledRelease(install))throw new UpdateException("Extract and run a complete release before updating.");
         if(IsGameRunning(install))throw new UpdateException("Close the game before updating.");
         string parent=Path.GetDirectoryName(install)??throw new UpdateException("Install the game inside a folder before updating.");
