@@ -1,0 +1,73 @@
+name: Publish RecompLauncher Linux and Mac packages
+# RecompLauncher installs from the latest full release only, so the Linux and
+# Mac builds of a platform-preview run are also attached to the matching
+# Windows release under RecompLauncher's names (Linux-x64 tarball, macOS zips
+# of the .app). The launcher's own updater only takes its exact preview names
+# and ignores these files.
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Successful platform-preview build run ID
+        required: true
+        type: string
+      release_tag:
+        description: Existing draft Windows release (vX.Y.Z)
+        required: true
+        type: string
+permissions:
+  actions: read
+  contents: write
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      BUILD_RUN: ${{ inputs.build_run }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - name: Upload the RecompLauncher packages and compare server digests
+        shell: bash
+        run: |
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ ]]
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          for attempt in $(seq 1 60); do
+            status=$(gh run view "$BUILD_RUN" --json status --jq .status)
+            if [ "$status" = completed ]; then
+              [ "$(gh run view "$BUILD_RUN" --json conclusion --jq .conclusion)" = success ]
+              break
+            fi
+            [ "$attempt" -lt 60 ]
+            sleep 30
+          done
+          gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft | grep -qx true
+          gh run download "$BUILD_RUN" -D packages -p 'EarthBound-Companion-*-recomplauncher'
+          mapfile -d '' files < <(find packages -type f \( -name '*.tar.gz' -o -name '*.zip' \) -print0)
+          [ "${#files[@]}" -eq 3 ]
+          python - "${files[@]}" <<'PY'
+          import hashlib, json, os, pathlib, subprocess, sys
+          repo, tag = os.environ['GH_REPO'], os.environ['RELEASE_TAG']
+          expected = {'EarthBound-Companion-Linux-x64.tar.gz', 'EarthBound-Companion-macOS-arm64.zip', 'EarthBound-Companion-macOS-x64.zip'}
+          names = {pathlib.Path(f).name for f in sys.argv[1:]}
+          if names != expected:
+              raise SystemExit(f'Unexpected RecompLauncher packages: {sorted(names)}')
+          release_id = json.loads(subprocess.check_output(
+              ['gh', 'release', 'view', tag, '--json', 'databaseId']))['databaseId']
+          def assets():
+              release = json.loads(subprocess.check_output(
+                  ['gh', 'api', f'repos/{repo}/releases/{release_id}']))
+              return {entry['name']: entry for entry in release['assets']}
+          uploaded = assets()
+          for name in sys.argv[1:]:
+              path = pathlib.Path(name)
+              digest = 'sha256:' + hashlib.sha256(path.read_bytes()).hexdigest()
+              if path.name not in uploaded:
+                  subprocess.run(['gh', 'release', 'upload', tag, str(path)], check=True)
+                  uploaded = assets()
+              asset = uploaded[path.name]
+              if asset['size'] != path.stat().st_size or asset.get('digest') != digest:
+                  raise SystemExit(f'Uploaded file differs: {path.name}')
+              print(json.dumps(dict(name=path.name, size=asset['size'],
+                                    digest=digest, serverDigestVerified=True)))
+          PY

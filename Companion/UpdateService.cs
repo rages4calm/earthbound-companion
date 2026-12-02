@@ -79,7 +79,9 @@ public static partial class UpdateService {
      * have, so the launcher opened by hand from that folder stays off too. */
     public static bool ManagedByRecompLauncher => IsRecompLauncherInstall(InstallDirectory, Environment.GetEnvironmentVariable("RECOMPLAUNCHER"));
     public static bool IsRecompLauncherInstall(string installDirectory, string? recompLauncherVariable) =>
-        recompLauncherVariable == "1" || Directory.Exists(Path.Combine(installDirectory, "recompdata"));
+        recompLauncherVariable == "1" || Directory.Exists(Path.Combine(installDirectory, "recompdata"))
+        || (installDirectory.TrimEnd('/', '\\').EndsWith(".app", StringComparison.OrdinalIgnoreCase)
+            && Path.GetDirectoryName(installDirectory.TrimEnd('/', '\\')) is { } beside && Directory.Exists(Path.Combine(beside, "recompdata")));
     public const string RecompLauncherNote = "RecompLauncher keeps this copy up to date.";
     public static bool UsingTestFeed => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(FeedVariable));
     public static bool RelaxedHosts => UsingTestFeed && !(Uri.TryCreate(Environment.GetEnvironmentVariable(FeedVariable), UriKind.Absolute, out var feed)

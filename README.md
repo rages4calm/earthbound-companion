@@ -10,12 +10,12 @@
 
 | Platform | Latest release | Package to choose |
 |---|---|---|
-| Windows x64 | [Companion 1.0.35](https://github.com/rages4calm/earthbound-companion/releases/latest) | Windows ZIP — official release |
-| Linux x64 / SteamOS | [Platform preview.42](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.42) | `linux-x64` archive |
-| macOS Apple Silicon (ARM64) | [Platform preview.42](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.42) | `osx-arm64` archive |
-| macOS Intel (x64) | [Platform preview.42](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.42) | `osx-x64` archive |
-| Android ARM64 handhelds/phones/tablets | [Platform preview.42](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.42) | `android-arm64` APK — ROM setup on the device |
-| Android x64 | [Platform preview.42](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.42) | `android-x64` APK — emulator testing |
+| Windows x64 | [Companion 1.0.36](https://github.com/rages4calm/earthbound-companion/releases/latest) | Windows ZIP — official release |
+| Linux x64 / SteamOS | [Platform preview.43](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.43) | `linux-x64` archive |
+| macOS Apple Silicon (ARM64) | [Platform preview.43](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.43) | `osx-arm64` archive |
+| macOS Intel (x64) | [Platform preview.43](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.43) | `osx-x64` archive |
+| Android ARM64 handhelds/phones/tablets | [Platform preview.43](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.43) | `android-arm64` APK — ROM setup on the device |
+| Android x64 | [Platform preview.43](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.43) | `android-x64` APK — emulator testing |
 
 Linux, macOS and Android builds are **community previews**; full playthroughs and broader device testing are still pending. Linux requires glibc 2.38+, macOS requires 12+, and Android requires 8.0+. macOS previews are not notarized. [Platform setup, features and testing limits](docs/PORTABILITY.md).
 
@@ -26,10 +26,10 @@ Desktop and Android builds set up Original and Redux from your own clean USA ROM
 **Discord contact:** `chrono.trigger`
 
 > [!NOTE]
-> **Community platform previews:** Linux x64/SteamOS, macOS Apple Silicon/Intel and Android ARM64/x64 share the native game core, settings, Story Shuffle and achievements. [Linux/macOS preview.42](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.42) · [Android preview.42](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.42) · [setup and coverage](docs/PORTABILITY.md). Android handheld users can hide the touch overlay in **Controls → Show touch controls**. New-platform gameplay still needs community testing.
+> **Community platform previews:** Linux x64/SteamOS, macOS Apple Silicon/Intel and Android ARM64/x64 share the native game core, settings, Story Shuffle and achievements. [Linux/macOS preview.43](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.43) · [Android preview.43](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.43) · [setup and coverage](docs/PORTABILITY.md). Android handheld users can hide the touch overlay in **Controls → Show touch controls**. New-platform gameplay still needs community testing.
 
 > [!NOTE]
-> **1.0.35 Windows release.** RecompLauncher installs now back up Redux and Story Shuffle saves too, and the launcher's own updater stays off in a RecompLauncher folder even when you open the launcher by hand. Nothing changes when you run the ZIP yourself. [Release notes](docs/RELEASE-1.0.35.md) · [Scope and coverage](MAINTENANCE.md) · [Report a bug](https://github.com/rages4calm/earthbound-companion/issues/new?template=bug-report.yml).
+> **1.0.36 / platform preview.43.** RecompLauncher can now install the Linux and Mac builds too: each full release carries them under RecompLauncher's names beside the Windows ZIP, and the Linux/Mac launcher's own updater stays off when RecompLauncher manages it. Nothing changes for the preview downloads. [Release notes](docs/RELEASE-1.0.36.md) · [Scope and coverage](MAINTENANCE.md) · [Report a bug](https://github.com/rages4calm/earthbound-companion/issues/new?template=bug-report.yml).
 
 > [!NOTE]
 > **Windows 1.0.6 / platform preview.18 fix battle color blending and per-layer distortion in both editions, plus Redux death/retry cinematic bars and escalator running poses.** It supports Original EarthBound and Companion's pinned native MaternalBound Redux adaptation. The owner completed Redux through the credits, with equipment/stat boosts for final testing; community testers also report completing both editions. The Redux input remains `897d0083`, rather than automatically following newer upstream changes. Exhaustive campaign parity, full randomized progression and every combat/music combination remain unverified. [Redux version and coverage](MATERNALBOUND-NATIVE.md).

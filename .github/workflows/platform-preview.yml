@@ -134,12 +134,42 @@ jobs:
             codesign --verify --deep --strict "build/mac-bundle/EarthBound Companion Preview.app"
             COPYFILE_DISABLE=1 tar --format=pax -czf EarthBound-Companion-${{ matrix.rid }}-preview.tar.gz -C build/mac-bundle .
           else
+            # RecompLauncher reads recomplauncher.json beside the program.
+            cp recomplauncher.json build/package/recomplauncher.json
             tar -czf EarthBound-Companion-${{ matrix.rid }}-preview.tar.gz -C build/package .
           fi
       - uses: actions/upload-artifact@v4
         with:
           name: EarthBound-Companion-${{ matrix.rid }}-preview
           path: EarthBound-Companion-${{ matrix.rid }}-preview.tar.gz
+      - name: Package for RecompLauncher
+        # RecompLauncher installs from the full release and needs the system
+        # and processor in the file name, and a .zip of the .app on a Mac. These
+        # names are not the launcher updater's exact preview names, so the
+        # preview update channel ignores them.
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "macOS" ]; then
+            arch="${{ matrix.rid }}"; arch="${arch#osx-}"
+            out="EarthBound-Companion-macOS-$arch.zip"
+            mkdir -p build/mac-rl
+            ditto "build/mac-bundle/EarthBound Companion Preview.app" "build/mac-rl/EarthBound Companion Preview.app"
+            cp recomplauncher.json build/mac-rl/recomplauncher.json
+            ditto -c -k --sequesterRsrc build/mac-rl "$out"
+            mkdir -p build/mac-rl-check
+            ditto -x -k "$out" build/mac-rl-check
+            test -f build/mac-rl-check/recomplauncher.json
+            codesign --verify --deep --strict "build/mac-rl-check/EarthBound Companion Preview.app"
+          else
+            out="EarthBound-Companion-Linux-x64.tar.gz"
+            cp EarthBound-Companion-${{ matrix.rid }}-preview.tar.gz "$out"
+            tar -tzf "$out" | grep -qx './recomplauncher.json'
+          fi
+          echo "RL_PACKAGE=$out" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EarthBound-Companion-${{ matrix.rid }}-recomplauncher
+          path: ${{ env.RL_PACKAGE }}
       - name: Exercise packaged launcher update and restart
         if: github.event.inputs.build_only != 'true'
         run: python scripts/test_launcher_update.py --package EarthBound-Companion-${{ matrix.rid }}-preview.tar.gz --platform ${{ matrix.rid }} --output "${{ runner.temp }}/updater-fixture"

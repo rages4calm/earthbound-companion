@@ -1,3 +1,7 @@
+# 1.0.36 / platform preview.43 - RecompLauncher on Linux and Mac
+
+RecompLauncher installs only from a project's latest full release, and on a Mac only from a .zip. Each full release now also carries the Linux and Mac builds under RecompLauncher's names (EarthBound-Companion-Linux-x64.tar.gz, EarthBound-Companion-macOS-arm64.zip and -x64.zip, built from the same commit as preview.43); the preview downloads and the launcher's own update channel are unchanged and ignore these files. recomplauncher.json now starts the Linux and Mac launchers, backs up the preview data folder on those systems, and names the oldest supported Linux glibc and macOS. The Linux/Mac launcher's updater stays off when RecompLauncher manages it. See [release notes](docs/RELEASE-1.0.36.md).
+
 # 1.0.35 (Windows) - RecompLauncher fixes
 
 RecompLauncher backups now cover the whole UserData folder, so Redux and Story Shuffle saves (kept under UserData/ContentProfiles and UserData/Seeds) are included; 1.0.34 backed up only Game/saves and settings.json. The launcher's updater also stays off in a folder RecompLauncher installed (it has a recompdata folder) when the launcher is opened by hand, not only when RecompLauncher starts it. See [release notes](docs/RELEASE-1.0.35.md).

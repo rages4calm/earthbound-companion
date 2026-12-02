@@ -3,7 +3,16 @@
   "format": 1,
   "name": "EarthBound Companion",
   "repo": "rages4calm/earthbound-companion",
-  "start": { "program": ["EarthBound Companion.exe"] },
-  "saves": ["{install}/Game/saves", "{install}/UserData"],
-  "system": { "windows": { "version": "10" } }
+  "start": { "program": ["EarthBound Companion.exe", "EarthBoundCompanion.Portable", "EarthBound Companion Preview.app"] },
+  "saves": [
+    "{install}/Game/saves",
+    "{install}/UserData",
+    "{local}/EarthBoundCompanionPreview/Game/saves",
+    "{local}/EarthBoundCompanionPreview/UserData"
+  ],
+  "system": {
+    "windows": { "version": "10" },
+    "linux": { "glibc": "2.39" },
+    "macos": { "version": "12" }
+  }
 }

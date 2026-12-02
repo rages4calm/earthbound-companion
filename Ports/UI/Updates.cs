@@ -11,6 +11,10 @@ public sealed partial class MainView {
  StackPanel Updates() {
   var panel=Page();
   panel.Children.Add(Text("Installed: "+UpdateService.CurrentVersion(UpdateService.InstallDirectory)));
+  if(mobileLaunch==null&&UpdateService.ManagedByRecompLauncher){
+   panel.Children.Add(Text(UpdateService.RecompLauncherNote+" New releases arrive through RecompLauncher; game data and saves stay in your preview data folder."));
+   return panel;
+  }
   panel.Children.Add(Text(mobileLaunch!=null
    ?"Check for a newer APK for this device. Android will ask you to install it over the current app; keep the app installed to retain its saves and game data."
    :"Updates replace this installation in place. Game data and saves stay in your existing preview data folder; Steam shortcuts keep the same path."));
