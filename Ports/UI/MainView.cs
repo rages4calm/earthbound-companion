@@ -93,9 +93,29 @@ public sealed partial class MainView : UserControl {
    if(ownedImports.Remove(path))File.Delete(path);
   }
  }
+ bool firstRun=!File.Exists(Path.Combine(Settings.User,"settings.json"));
+ /* Window units SDL uses: points on macOS (pixels / backing scale), pixels elsewhere. */
+ (int W,int H)? DisplaySize(){
+  var top=TopLevel.GetTopLevel(this);var screens=top?.Screens;var screen=screens==null?null:(screens.ScreenFromVisual(this)??screens.Primary);
+  if(screen==null||screen.Bounds.Width<=0||screen.Bounds.Height<=0)return null;
+  double scale=OperatingSystem.IsMacOS()&&screen.Scaling>0?screen.Scaling:1;
+  return(Math.Clamp((int)Math.Round(screen.Bounds.Width/scale),640,7680),Math.Clamp((int)Math.Round(screen.Bounds.Height/scale),480,4320));
+ }
  StackPanel Display(){var p=Page();
   Choice(p,"Preset",["Enhanced","Classic","CRT","Easygoing","Custom"],()=>settings.PresetIndex(),_=>{}).SelectionChanged+=(_,e)=>{if(e.AddedItems.Count>0&&e.AddedItems[0] is string name&&name!="Custom"){settings.Preset(name);Refresh();}};
   Number(p,"Window width",640,7680,()=>settings.Width,v=>settings.Width=v);Number(p,"Window height",480,4320,()=>settings.Height,v=>settings.Height=v);
+  if(mobileLaunch==null){
+   var detected=Text("Detecting this display…");p.Children.Add(detected);
+   p.Children.Add(Action("Match this display",()=>{if(DisplaySize() is {} d){Capture();settings.Width=d.W;settings.Height=d.H;Refresh();status.Text=$"Window size set to this display: {d.W} × {d.H}. Save settings to keep it.";}else status.Text="This display's size could not be read.";return Task.CompletedTask;}));
+   void ShowDisplay(){
+    if(DisplaySize() is not {} d){detected.Text="This display's size could not be read.";return;}
+    detected.Text=$"This display: {d.W} × {d.H}"+(OperatingSystem.IsMacOS()?" (macOS window points; Retina renders at full sharpness)":"")+". Fullscreen always uses it.";
+    // First run: start from this display instead of a fixed 1920 × 1080,
+    // which is larger than most laptop screens (and Mac screens in points).
+    if(firstRun){firstRun=false;settings.Width=d.W;settings.Height=d.H;Refresh();}
+   }
+   if(TopLevel.GetTopLevel(this)!=null)ShowDisplay();else AttachedToVisualTree+=(_,_)=>ShowDisplay();
+  }
   Check(p,"Fullscreen",()=>settings.Fullscreen,v=>settings.Fullscreen=v);Check(p,"Integer scaling",()=>settings.IntegerScale,v=>settings.IntegerScale=v);
   Choice(p,"Filter",["Nearest","Scale2x","Linear"],()=>settings.Filter,v=>settings.Filter=v);Choice(p,"Aspect ratio",["Widescreen","4:3","Ultrawide"],()=>settings.Aspect,v=>settings.Aspect=v);
   Check(p,"Wide field of view",()=>settings.WideFov,v=>settings.WideFov=v);Check(p,"Depth effect",()=>settings.TiltShift,v=>settings.TiltShift=v);Check(p,"Color grading",()=>settings.ColorGrading,v=>settings.ColorGrading=v);Check(p,"Scanlines",()=>settings.Scanlines,v=>settings.Scanlines=v);

@@ -1,0 +1,18 @@
+diff --git a/port/unix/platform/sdl2_video.c b/port/unix/platform/sdl2_video.c
+index 68114f89..a8670b86 100644
+--- a/port/unix/platform/sdl2_video.c
++++ b/port/unix/platform/sdl2_video.c
+@@ -965,6 +965,13 @@ bool platform_video_init(void) {
+     Uint32 window_flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE;
+     if (pc_options.fullscreen)
+         window_flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
++#ifdef __APPLE__
++    /* Retina: without this, macOS gives the renderer the window's size in
++     * points (half the panel's pixels) and upscales it, so the game looks
++     * soft. Everything here sizes from SDL_GetRendererOutputSize(), which
++     * is in pixels, and only the output's aspect ratio drives framing. */
++    window_flags |= SDL_WINDOW_ALLOW_HIGHDPI;
++#endif
+ 
+     window = SDL_CreateWindow(
+         "EarthBound",

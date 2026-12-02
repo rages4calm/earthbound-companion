@@ -1,3 +1,7 @@
+# 1.0.38 / platform preview.45 - Retina and display size on Mac
+
+The game window on macOS is now high-DPI, so Retina Macs render at the panel's full resolution instead of upscaling a half-resolution image. The Linux/Mac launcher reads the display's size: a first start uses it instead of a fixed 1920 × 1080 (larger than most laptop screens, especially in Mac points), the Display page shows it, and Match this display sets the window size from it. Windows is unchanged apart from the version. See [release notes](docs/RELEASE-1.0.38.md).
+
 # 1.0.37 / platform preview.44 - setup on non-English Windows
 
 First-run setup failed on Windows set to Japanese (and other non-UTF-8 system languages) with "'cp932' codec can't decode byte 0x94": the setup helpers read their bundled UTF-8 data with the system's code page. Both helpers (ebtools-setup and redux-setup) are rebuilt in Python UTF-8 mode, and the data loaders name UTF-8 explicitly (issue #26). The Linux glibc requirement in recomplauncher.json is corrected to the measured 2.38. See [release notes](docs/RELEASE-1.0.37.md).
