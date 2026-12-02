@@ -163,7 +163,8 @@ jobs:
           else
             out="EarthBound-Companion-Linux-x64.tar.gz"
             cp EarthBound-Companion-${{ matrix.rid }}-preview.tar.gz "$out"
-            tar -tzf "$out" | grep -qx './recomplauncher.json'
+            tar -tzf "$out" > "$RUNNER_TEMP/rl-list.txt"
+            grep -qx './recomplauncher.json' "$RUNNER_TEMP/rl-list.txt"
           fi
           echo "RL_PACKAGE=$out" >> "$GITHUB_ENV"
       - uses: actions/upload-artifact@v4
