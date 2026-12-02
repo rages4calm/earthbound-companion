@@ -1,0 +1,73 @@
+{
+  "passed": true,
+  "windows": {
+    "tag": "v1.0.37",
+    "latest": true,
+    "buildRun": 46870362025,
+    "buildCommit": "8a13414",
+    "nativeSHA256": "426613af8ee87acd369835d019ff0b8e7271a6d3a70c69f61d304e11fa9ff7cb",
+    "nativeUnchangedFrom": "v1.0.33",
+    "helpers": {
+      "ebtools-setup.exe": "2c352f6787edf1d16d075308059a3d9e60d27ba71a4748193a0ff5aa82388d55",
+      "redux-setup.exe": "8df07a381e5fae3af0223d3ef401b539b57fccdb9424c810e63530d8af1adb5e",
+      "builtLocally": "clean worktree of 8a13414 parent + changes, prepare_port_sources (32 patches, matched stack32), Python 3.13 venv, PyInstaller 6.22.3, MSVC; uploaded to the draft and verified by helpers_sha256, then removed from the release",
+      "utf8ModeProbe": "same PyInstaller + ('X utf8',None,'OPTION'): utf8_mode=1 preferred=utf-8 on a cp1252 system; without it utf8_mode=0 preferred=cp1252",
+      "rootCause": "earthbound.yml decoded as cp932 fails at byte 0x94 (reproduced); as UTF-8 it decodes",
+      "endToEnd": "packaged 1.0.37 launcher --setup-redux from the owner's US ROM in a scratch copy: Original assets.pak and Redux profile pak built; byte-identical to the same run with the 1.0.36 package (792370574832629c / 4b5f1c5ac76e4bdc)"
+    },
+    "zip": {
+      "sha256": "f1ddc98b7d23d818050bf5af47198b74a0022270bef6cdc5b349bdc82da9220e",
+      "size": 128764017,
+      "files": 58,
+      "integrity": true,
+      "nativeMatchesTestedCandidate": true,
+      "helpersMatchTestedCandidates": true,
+      "privatePayloadsAbsent": true
+    },
+    "packagedUpdater": {
+      "ciPassed": true,
+      "localRunsPassed": 1
+    }
+  },
+  "ports": {
+    "tag": "v0.5.0-ports-preview.44",
+    "prerelease": true,
+    "buildRun": 46870368382,
+    "buildCommit": "8a13414",
+    "publisherRun": 46872232611
+  },
+  "recompLauncherAssets": {
+    "release": "v1.0.37",
+    "publisherRun": 46872239183,
+    "files": [
+      "EarthBound-Companion-Linux-x64.tar.gz",
+      "EarthBound-Companion-macOS-arm64.zip",
+      "EarthBound-Companion-macOS-x64.zip"
+    ],
+    "glibc": "2.38 (measured from Game/earthbound; was stated 2.39)",
+    "temporaryExeUploadsRemoved": true,
+    "docsRecheckedAgainstUpdatedGuide": true
+  },
+  "updaterSelection": "win-x64 -> v1.0.37; linux-x64, osx-arm64, osx-x64, android-arm64 -> v0.5.0-ports-preview.44",
+  "anonymousDownloads200": 9,
+  "nativePatches": 32,
+  "newPatch": "native-ebtools-utf8.patch",
+  "helperPinForFutureReleases": "package-windows-release.yml now takes helpers from the v1.0.37 ZIP (SHA-256 F1DDC98B...) instead of v1.0.27",
+  "issuesRepliedAndClosed": [
+    {
+      "issue": 26,
+      "comment": "https://github.com/rages4calm/earthbound-companion/issues/26#issuecomment-7344121105",
+      "state": "CLOSED"
+    }
+  ],
+  "ownerInstallationsUpdated": {
+    "count": 2,
+    "payloadFilesVerifiedEach": 55,
+    "nonPackageFilesUnchanged": [
+      303,
+      42
+    ],
+    "helpersAre": "UTF-8 builds"
+  },
+  "fullCampaignVerified": false
+}
