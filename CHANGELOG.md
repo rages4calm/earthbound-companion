@@ -1,3 +1,7 @@
+# 1.0.37 / platform preview.44 - setup on non-English Windows
+
+First-run setup failed on Windows set to Japanese (and other non-UTF-8 system languages) with "'cp932' codec can't decode byte 0x94": the setup helpers read their bundled UTF-8 data with the system's code page. Both helpers (ebtools-setup and redux-setup) are rebuilt in Python UTF-8 mode, and the data loaders name UTF-8 explicitly (issue #26). The Linux glibc requirement in recomplauncher.json is corrected to the measured 2.38. See [release notes](docs/RELEASE-1.0.37.md).
+
 # 1.0.36 / platform preview.43 - RecompLauncher on Linux and Mac
 
 RecompLauncher installs only from a project's latest full release, and on a Mac only from a .zip. Each full release now also carries the Linux and Mac builds under RecompLauncher's names (EarthBound-Companion-Linux-x64.tar.gz, EarthBound-Companion-macOS-arm64.zip and -x64.zip, built from the same commit as preview.43); the preview downloads and the launcher's own update channel are unchanged and ignore these files. recomplauncher.json now starts the Linux and Mac launchers, backs up the preview data folder on those systems, and names the oldest supported Linux glibc and macOS. The Linux/Mac launcher's updater stays off when RecompLauncher manages it. See [release notes](docs/RELEASE-1.0.36.md).

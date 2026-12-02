@@ -4,10 +4,15 @@ on:
     inputs:
       release_tag:
         required: true
-        default: v1.0.36
+        default: v1.0.37
         type: string
       native_sha256:
         required: true
+        type: string
+      helpers_sha256:
+        description: Optional rebuilt setup helpers on the draft, as ebtools-setup.exe SHA-256,redux-setup.exe SHA-256 (empty = the pinned previous package's helpers)
+        required: false
+        default: ''
         type: string
 permissions:
   contents: write
@@ -19,6 +24,7 @@ jobs:
       GH_REPO: ${{ github.repository }}
       RELEASE_TAG: ${{ inputs.release_tag }}
       NATIVE_SHA256: ${{ inputs.native_sha256 }}
+      HELPERS_SHA256: ${{ inputs.helpers_sha256 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -42,6 +48,19 @@ jobs:
           if($LASTEXITCODE){throw 'Native candidate download failed'}
           if((Get-FileHash candidate/native-candidate.exe -Algorithm SHA256).Hash -ne $env:NATIVE_SHA256){throw 'Native candidate checksum mismatch'}
           Copy-Item 'previous/EarthBound Companion/Game/SDL2.dll' candidate/SDL2.dll
+          New-Item -ItemType Directory -Force helpers | Out-Null
+          if($env:HELPERS_SHA256){
+            $sums=$env:HELPERS_SHA256.Split(',')
+            if($sums.Count -ne 2 -or ($sums | Where-Object {$_ -notmatch '^[0-9a-fA-F]{64}$'})){throw 'Invalid helpers_sha256'}
+            $names=@('ebtools-setup.exe','redux-setup.exe')
+            for($i=0;$i -lt 2;$i++){
+              gh release download $env:RELEASE_TAG -p $names[$i] -D helpers
+              if($LASTEXITCODE){throw "Helper candidate download failed: $($names[$i])"}
+              if((Get-FileHash "helpers/$($names[$i])" -Algorithm SHA256).Hash -ne $sums[$i].ToUpperInvariant()){throw "Helper candidate checksum mismatch: $($names[$i])"}
+            }
+          } else {
+            Copy-Item 'previous/EarthBound Companion/Game/ebtools-setup.exe','previous/EarthBound Companion/Game/redux-setup.exe' helpers/
+          }
           New-Item -ItemType Directory -Force 'EarthBound Companion/Licenses','tools/SDL2-2.32.10/x86_64-w64-mingw32/bin','_BuildScratch/CoilSnake/coilsnake/util/eb/exhal' | Out-Null
           Copy-Item 'previous/EarthBound Companion/Licenses/*' 'EarthBound Companion/Licenses/'
           Copy-Item 'previous/EarthBound Companion/Game/SDL2.dll' 'tools/SDL2-2.32.10/x86_64-w64-mingw32/bin/'
@@ -50,7 +69,7 @@ jobs:
       - name: Build launcher and assemble the data-free Windows package
         shell: pwsh
         run: |
-          ./Build-ReduxTesterPackage.ps1 -Version $env:RELEASE_TAG.Substring(1) -WorkspaceRoot $PWD -NativeExePath candidate/native-candidate.exe -ReduxHelperPath 'previous/EarthBound Companion/Game/redux-setup.exe' -OriginalHelperPath 'previous/EarthBound Companion/Game/ebtools-setup.exe' -ShaderRuntimePath 'previous/EarthBound Companion/Game/librashader.dll'
+          ./Build-ReduxTesterPackage.ps1 -Version $env:RELEASE_TAG.Substring(1) -WorkspaceRoot $PWD -NativeExePath candidate/native-candidate.exe -ReduxHelperPath helpers/redux-setup.exe -OriginalHelperPath helpers/ebtools-setup.exe -ShaderRuntimePath 'previous/EarthBound Companion/Game/librashader.dll'
           if($LASTEXITCODE){throw 'Windows packaging failed'}
       - name: Exercise the actual Windows package update and restart
         shell: pwsh

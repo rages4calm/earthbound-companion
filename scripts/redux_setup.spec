@@ -29,5 +29,7 @@ a=Analysis([str(script_root/'redux_setup_entry.py')],pathex=[str(script_root),st
            binaries=[],datas=data,hiddenimports=hidden,hookspath=[],hooksconfig={},
            runtime_hooks=[],excludes=['wx','pytest','tests'],noarchive=False)
 pyz=PYZ(a.pure)
-exe=EXE(pyz,a.scripts,a.binaries,a.datas,[],name='redux-setup',debug=False,
+# UTF-8 mode: the bundled YAML is UTF-8 and a frozen app ignores PYTHONUTF8,
+# so a Japanese (cp932) or other non-UTF-8 Windows locale could not decode it.
+exe=EXE(pyz,a.scripts,a.binaries,a.datas,[('X utf8',None,'OPTION')],name='redux-setup',debug=False,
         bootloader_ignore_signals=False,strip=False,upx=False,console=True)

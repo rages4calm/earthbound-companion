@@ -1,0 +1,38 @@
+diff --git a/ebtools/config.py b/ebtools/config.py
+index 91047eba..6be601d4 100644
+--- a/ebtools/config.py
++++ b/ebtools/config.py
+@@ -67,7 +67,7 @@ class CommonData(BaseModel):
+ 
+ def load_dump_doc(path: Path) -> DumpDoc:
+     """Load a DumpDoc from a YAML file."""
+-    with path.open() as f:
++    with path.open(encoding="utf-8") as f:
+         raw = yaml.safe_load(f)
+ 
+     return DumpDoc.model_validate(raw)
+@@ -75,7 +75,7 @@ def load_dump_doc(path: Path) -> DumpDoc:
+ 
+ def load_common_data(path: Path) -> CommonData:
+     """Load CommonData from a YAML file."""
+-    with path.open() as f:
++    with path.open(encoding="utf-8") as f:
+         raw = yaml.safe_load(f)
+ 
+     return CommonData.model_validate(raw)
+diff --git a/ebtools_setup.spec b/ebtools_setup.spec
+index b290fb5d..76bf6ecd 100644
+--- a/ebtools_setup.spec
++++ b/ebtools_setup.spec
+@@ -30,7 +30,10 @@ exe = EXE(
+     a.scripts,
+     a.binaries,
+     a.datas,
+-    [],
++    # UTF-8 mode: the bundled YAML is UTF-8, and a frozen app ignores
++    # PYTHONUTF8, so without this a Japanese (cp932) or other non-UTF-8
++    # Windows locale fails to decode it.
++    [('X utf8', None, 'OPTION')],
+     name='ebtools-setup',
+     debug=False,
+     bootloader_ignore_signals=False,
