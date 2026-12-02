@@ -21,6 +21,19 @@ Linux, macOS and Android builds are **community previews**; full playthroughs an
 
 Desktop and Android builds set up Original and Redux from your own clean USA ROM. **Android no longer needs a computer first:** choose **Set up Original from ROM** or **Set up Redux from ROM** on the device. Importing existing asset packs remains available. No release includes a ROM or game assets. External Slang shader presets are currently Windows-only.
 
+> [!IMPORTANT]
+> ## 🎵 Faster MSU-1 soundtrack: download it yourself
+>
+> The launcher downloads ShadowOne333's MSU-1 soundtrack (1.3 GB) from the Internet Archive. That server can be **very slow** in some places, and that is out of our control. If it crawls for you, get the pack yourself and import it in a few minutes:
+>
+> 1. **Get the pack** from ShadowOne333's MSU-1 thread on Zeldix: **https://www.zeldix.net/t1931-earthbound**, which links faster mirrors of the PCM set.
+> 2. **Skip the slow download:** during first-run setup, clear **Install the complete MSU soundtrack**.
+> 3. **Import it:** in the launcher open **Audio → Open soundtrack folder**, then extract every `.pcm` file straight into that folder (not into a subfolder).
+> 4. **Keep one pack in that folder.** The game picks up any track set named `<name>-<number>.pcm` (for example `eb_msu1-1.pcm` or `Mother 2-1.pcm`) automatically, but there must only be one set.
+> 5. **Don't press Install / repair soundtrack afterwards.** It would download the Internet Archive copy next to yours.
+>
+> Missing tracks simply fall back to the game's original music.
+
 [▶ Watch the EarthBound Companion + MaternalBound Redux trailer](https://youtu.be/RZ5UdAxyqdY)
 
 **Discord contact:** `chrono.trigger`
@@ -205,6 +218,8 @@ Click **Apply settings** to save option changes. Game Mode selects the story edi
 First-run setup can download all 164 PCM tracks from [ShadowOne333’s EarthBound MSU-1 pack](https://archive.org/details/earthbound-msu-1-pack). Each file is checked against the embedded size and checksum manifest before it is installed. Interrupted setup keeps completed tracks; **Audio → Install / repair soundtrack** resumes and verifies the collection. Missing or invalid files fall back to the selected edition's SPC soundtrack. Native checks cover all 164 PCM loop/end boundaries, the eight Sound Stone transitions and retained SPC sound effects; complete listening and story-transition coverage remain unverified.
 
 The PCM files are not stored in this repository or the release ZIP. See [CREDITS.md](CREDITS.md) for provenance.
+
+**Slow download?** Get the pack from ShadowOne333's [Zeldix thread](https://www.zeldix.net/t1931-earthbound) and import it yourself, as described in the **Faster MSU-1 soundtrack** box near the top of this page.
 
 ## Story Shuffle v4
 
