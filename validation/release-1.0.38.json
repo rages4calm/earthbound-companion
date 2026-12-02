@@ -1,0 +1,52 @@
+{
+  "passed": true,
+  "trigger": "RecompLauncher player report (macOS 27.2.1, Apple M5 Pro): odd or missing default resolution, game runs fine",
+  "windows": {
+    "tag": "v1.0.38",
+    "latest": true,
+    "buildRun": 46987902153,
+    "buildCommit": "172cb9a",
+    "nativeSHA256": "426613af8ee87acd369835d019ff0b8e7271a6d3a70c69f61d304e11fa9ff7cb",
+    "nativeUnchangedFrom": "v1.0.33",
+    "zip": {
+      "sha256": "b109cbda8a6651e0476bda83353f796b466e4b03f20b748ef2db3a11dde1a786",
+      "files": 58,
+      "integrity": true,
+      "helpersFromPinnedV1037": true,
+      "privatePayloadsAbsent": true
+    },
+    "packagedUpdater": {
+      "ciPassed": true,
+      "localRunsPassed": 1
+    }
+  },
+  "ports": {
+    "tag": "v0.5.0-ports-preview.45",
+    "prerelease": true,
+    "buildRun": 46987907161,
+    "buildAttempts": 2,
+    "note": "osx-arm64 was cancelled on attempt 1 (no macOS arm64 runner available); re-run of that job passed",
+    "publisherRun": 46991292524
+  },
+  "recompLauncherAssets": {
+    "release": "v1.0.38",
+    "publisherRun": 46991298472
+  },
+  "changes": {
+    "macHighDpi": "patch 33 native-macos-highdpi.patch: SDL_WINDOW_ALLOW_HIGHDPI on __APPLE__; rendering sizes from SDL_GetRendererOutputSize and frames by aspect ratio",
+    "launcherDisplaySize": "Ports UI reads Avalonia Screen.Bounds (pixels) / Scaling on macOS (points); first start uses it, Display page shows it, Match this display button"
+  },
+  "checks": {
+    "patchStack": "33 patches on pinned upstream identical to stack33",
+    "portableUpdaterChecks": 40,
+    "windowsUiAutomation": "Display page read 1920 x 1080 = Windows primary screen; Match this display present",
+    "macVisualCheck": "not done on real Retina hardware"
+  },
+  "updaterSelection": "win-x64 -> v1.0.38; linux/osx/android -> v0.5.0-ports-preview.45",
+  "anonymousDownloads200": 9,
+  "ownerInstallationsUpdated": {
+    "count": 2,
+    "payloadFilesVerifiedEach": 55
+  },
+  "fullCampaignVerified": false
+}
