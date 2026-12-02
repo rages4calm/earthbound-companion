@@ -1,0 +1,56 @@
+{
+  "passed": true,
+  "windows": {
+    "tag": "v1.0.36",
+    "latest": true,
+    "buildRun": 46797442732,
+    "buildCommit": "25729f3",
+    "nativeSHA256": "426613af8ee87acd369835d019ff0b8e7271a6d3a70c69f61d304e11fa9ff7cb",
+    "nativeUnchangedFrom": "v1.0.33",
+    "zip": {
+      "sha256": "a8a2a6bfa0fe5c7f6b4d6247f3a96ff9c480b26f1f646e3bbd0751036123b2ff",
+      "size": 129378185,
+      "files": 58,
+      "integrity": true,
+      "nativeMatchesTestedCandidate": true,
+      "privatePayloadsAbsent": true
+    },
+    "packagedUpdater": {
+      "ciPassed": true,
+      "localRunsPassed": 1
+    }
+  },
+  "ports": {
+    "tag": "v0.5.0-ports-preview.43",
+    "prerelease": true,
+    "buildRun": 46798503880,
+    "buildCommit": "e43892c",
+    "androidBuildRun": 46797447728,
+    "androidCommit": "25729f3",
+    "publisherRun": 46799747790,
+    "note": "e43892c only fixes the Linux RecompLauncher packaging check in the workflow (grep -q closed tar's pipe under pipefail in run 46797447728); app code is identical to 25729f3."
+  },
+  "recompLauncherAssets": {
+    "release": "v1.0.36",
+    "publisherRun": 46799752233,
+    "files": {
+      "EarthBound-Companion-Linux-x64.tar.gz": "sha256:be9f129baf932b62f022cdfcde3f079be1943b1c644fed48bff886340e30f34b (identical to the linux-x64 preview)",
+      "EarthBound-Companion-macOS-arm64.zip": "sha256:c30dbbabcd8315903c1f248ce080ce3caf677f5acd03dde25d16cddbdfb9c694",
+      "EarthBound-Companion-macOS-x64.zip": "sha256:538e73b936dd81da1962ac621698e191fca19eb4ec1e5a6835eb6ec7bfe8346e"
+    },
+    "macZipCheck": "re-extracted with ditto and codesign --verify --deep --strict on the Mac runners; arm64 zip has the .app and recomplauncher.json at top, Info.plist, executable and _CodeSignature",
+    "updaterSelection": "launcher rule simulated on the live release list: win-x64 -> v1.0.36; linux-x64, osx-arm64, osx-x64, android-arm64 -> v0.5.0-ports-preview.43",
+    "catalogAtPublish": "recomplauncher.com still listed 1.0.35 / windows only (not yet refreshed)"
+  },
+  "anonymousDownloads200": 9,
+  "portableUpdaterChecks": 40,
+  "ownerInstallationsUpdated": {
+    "count": 2,
+    "payloadFilesVerifiedEach": 55,
+    "nonPackageFilesUnchanged": [
+      303,
+      42
+    ]
+  },
+  "fullCampaignVerified": false
+}
