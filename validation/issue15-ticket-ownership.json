@@ -1,0 +1,80 @@
+{
+  "status": "local fix verified; not published",
+  "issue": 15,
+  "comment": 7359936678,
+  "patchCount": 34,
+  "patchStack": "Both modified source files reconstructed from pinned upstream through all 34 registered patches and matched maintained source exactly.",
+  "negativeControl": "Pre-fix full purchases at both vendors with Keys off deducted $30 but put item 178 in the native pool; neither Redux Goods nor Keys showed it. Keys-on purchases set flag 788.",
+  "fixtureDevelopment": "Earlier doorman fixtures failed because event movement banks were not loaded. Final fixture replaces only the two NPC movement subroutines with return in a private RAM copy; these failures are not evidence of a game movement bug.",
+  "checks": {
+    "purchaseAndUse": {
+      "passed": true,
+      "exitCode": 0,
+      "checks": [
+        "PURCHASE vendor=0 keys=0 recipient=1 cash=70 goods=178 pool=0 menu_flag=0",
+        "DOORMAN keys=0 entry_flag=1 goods=0",
+        "PURCHASE vendor=0 keys=0 recipient=2 cash=70 goods=178 pool=0 menu_flag=0",
+        "DOORMAN keys=0 entry_flag=1 goods=0",
+        "PURCHASE vendor=0 keys=0 recipient=3 cash=70 goods=178 pool=0 menu_flag=0",
+        "DOORMAN keys=0 entry_flag=1 goods=0",
+        "PURCHASE vendor=0 keys=1 recipient=1 cash=70 goods=0 pool=0 menu_flag=1",
+        "DOORMAN keys=1 entry_flag=1 goods=0",
+        "PURCHASE vendor=0 keys=1 recipient=2 cash=70 goods=0 pool=0 menu_flag=1",
+        "DOORMAN keys=1 entry_flag=1 goods=0",
+        "PURCHASE vendor=0 keys=1 recipient=3 cash=70 goods=0 pool=0 menu_flag=1",
+        "DOORMAN keys=1 entry_flag=1 goods=0",
+        "PURCHASE vendor=1 keys=0 recipient=1 cash=70 goods=178 pool=0 menu_flag=0",
+        "DOORMAN keys=0 entry_flag=1 goods=0",
+        "PURCHASE vendor=1 keys=0 recipient=2 cash=70 goods=178 pool=0 menu_flag=0",
+        "DOORMAN keys=0 entry_flag=1 goods=0",
+        "PURCHASE vendor=1 keys=0 recipient=3 cash=70 goods=178 pool=0 menu_flag=0",
+        "DOORMAN keys=0 entry_flag=1 goods=0",
+        "PURCHASE vendor=1 keys=1 recipient=1 cash=70 goods=0 pool=0 menu_flag=1",
+        "DOORMAN keys=1 entry_flag=1 goods=0",
+        "PURCHASE vendor=1 keys=1 recipient=2 cash=70 goods=0 pool=0 menu_flag=1",
+        "DOORMAN keys=1 entry_flag=1 goods=0",
+        "PURCHASE vendor=1 keys=1 recipient=3 cash=70 goods=0 pool=0 menu_flag=1",
+        "DOORMAN keys=1 entry_flag=1 goods=0",
+        "PASS full compiled purchases and doorman acceptance, both vendors/Keys settings/three recipients; hidden-ticket recovery retains full-bag overflow and is idempotent. NPC movement subroutines stubbed in private RAM."
+      ],
+      "ownerDataWritten": false,
+      "fullWalkingRouteTested": false,
+      "npcMovementStubbed": true
+    },
+    "awardTails": {
+      "passed": true,
+      "exitCode": 0,
+      "output": "PASS: 12 real ticket-award tails, both vendors, three recipients, before/after party migration; physical tickets stay in Goods; payment prefix not executed\r\n",
+      "fullPlaythroughVerified": false,
+      "ownerDataWritten": false,
+      "scope": "Actual compiled Redux ticket-award tails for both vendors, three recipients before/after party migration, plus flag semantics; payment prefix and full scene not executed"
+    },
+    "original": {
+      "passed": true,
+      "exitCode": 0,
+      "output": "PASS: Original ordinary flag semantics and native ticket pool unchanged\r\n",
+      "fullPlaythroughVerified": false,
+      "ownerDataWritten": false,
+      "scope": "Original ordinary and Keys-on flag semantics and native ticket pool"
+    },
+    "courierRedux": {
+      "passed": true,
+      "exitCode": 0,
+      "output": "PASS: 48 register cases, Zombie Paper handoff with zero working memory, all14 receipt slots, full-inventory refusal, real courier receiver-to-award paths; Redux=1\r\n",
+      "fullPlaythroughVerified": false,
+      "ownerDataWritten": false,
+      "scope": "Real VM award dispatcher with independent argument/working registers, both item award commands, private key-item packs and receipt slots; not a full delivery scene"
+    },
+    "courierOriginal": {
+      "passed": true,
+      "exitCode": 0,
+      "output": "PASS: 48 register cases, Zombie Paper handoff with zero working memory, all14 receipt slots, full-inventory refusal, real courier receiver-to-award paths; Redux=0\r\n",
+      "fullPlaythroughVerified": false,
+      "ownerDataWritten": false,
+      "scope": "Real VM award dispatcher with independent argument/working registers, both item award commands, private key-item packs and receipt slots; not a full delivery scene"
+    }
+  },
+  "nativeBuild": "Build-Native.ps1 -Check passed after runtime changes.",
+  "publicPackagesBuilt": false,
+  "ownerDataWritten": false
+}

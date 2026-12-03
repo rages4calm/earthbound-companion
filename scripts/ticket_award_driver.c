@@ -31,7 +31,11 @@ int main(int argc,char**argv){
   mode_step_display_text(&check);CHECK(get_working_memory()==1);
  }
  dialogue_blob=real_blob;dialogue_blob_size=real_size;
- if(!maternalbound_enabled()){puts("PASS: Original ordinary flag semantics unchanged");return 0;}
+ if(!maternalbound_enabled()){
+  CHECK(is_key_item_type(178));memset(key_items_pool,0,sizeof(key_items_pool));
+  key_items_give(178);CHECK(!restore_redux_regular_key_pool_items());CHECK(key_items_find(178)==178);
+  puts("PASS: Original ordinary flag semantics and native ticket pool unchanged");return 0;
+ }
  unsigned cases=0;
  const uint32_t vendors[]={0xC82945,0xC6DA6D};
  for(unsigned vendor=0;vendor<2;vendor++)for(int pool=0;pool<2;pool++)for(int recipient=1;recipient<=3;recipient++){
@@ -53,8 +57,8 @@ int main(int argc,char**argv){
   if(mode==GAME_MODE_TEXT_PROMPT||mode==GAME_MODE_TEXT_DELAY){mode_pop(0);continue;}
   set_instant_printing();StepResult r=mode_dispatch_step(mode,&g_mode_stack.state[d]);if(r.kind==STEP_PUSH)mode_push(r.push_mode,r.push_init);else if(r.kind==STEP_POP)mode_pop(r.pop_result);
  }
- CHECK(!g_mode_stack.depth);CHECK(pool?key_items_pool[0]==178:party_characters[recipient-1].items[0]==178);
+ CHECK(!g_mode_stack.depth);CHECK(party_characters[recipient-1].items[0]==178);CHECK(!key_items_find(178));
  CHECK(game_state.money_carried==70);cases++;
  }
- printf("PASS: %u real ticket-award tails, both vendors, three recipients, inventory/pool routes; payment prefix not executed\n",cases);return 0;
+ printf("PASS: %u real ticket-award tails, both vendors, three recipients, before/after party migration; physical tickets stay in Goods; payment prefix not executed\n",cases);return 0;
 }

@@ -22,7 +22,7 @@ def main():
     (f.W/'native.log').write_bytes(r.stdout+r.stderr)
     receipt={'passed':r.returncode==0,'exitCode':r.returncode,'output':r.stdout.decode(errors='replace'),
         'fullPlaythroughVerified':False,'ownerDataWritten':False,
-        'scope':('Original ordinary and Keys-on flag semantics' if b'Original ordinary' in r.stdout else 'Actual compiled Redux ticket-award tails for both vendors, three recipients and physical/key-pool routes, plus flag semantics; payment prefix and full scene not executed')}
+        'scope':('Original ordinary and Keys-on flag semantics and native ticket pool' if b'Original ordinary' in r.stdout else 'Actual compiled Redux ticket-award tails for both vendors, three recipients before/after party migration, plus flag semantics; payment prefix and full scene not executed')}
     (f.W/'result.json').write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(receipt));raise SystemExit(r.returncode)
 

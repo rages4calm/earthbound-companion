@@ -1,0 +1,56 @@
+--- a/src/game/display_text.c
++++ b/src/game/display_text.c
+@@ -2394,9 +2394,9 @@
+              * Port of CC_07 (asm/text/ccs/get_event_flag.asm). */
+             uint16_t flag = script_read_word(r);
+             int16_t val = event_flag_get(flag);
+-            /* Redux's legacy Keys-off gifts restore the recipient, then compile
+-             * an if(flag) that destroys it before give_and_return_location(0,...).
+-             * Treat this exact conditional award as a direct flag branch. Keep
++            /* Redux's legacy Keys-off gifts and item-use scripts restore the
++             * character, then an if(flag) destroys it before the inventory op.
++             * Treat these exact conditional operations as a direct flag branch. Keep
+              * normal CC_07 register semantics everywhere else (including retail).
+              */
+             if (!val && flag == 781 && maternalbound_enabled() &&
+@@ -2413,12 +2413,20 @@
+                     for (int i = 0; i < game_state.party_count; ++i)
+                         if (game_state.party_members[i] == recipient && recipient)
+                             in_party = true;
+-                    if (in_party && award && award_block &&
+-                        (size_t)(award - award_block->data) + 4 <= award_block->size &&
+-                        award[0] == 0x1D && award[1] == 0x0E && award[2] == 0 &&
+-                        is_key_item_type(award[3])) {
+-                        resolve_text_jump(r, target);
+-                        break;
++                    if (in_party && award && award_block) {
++                        size_t remaining = award_block->size - (size_t)(award - award_block->data);
++                        bool legacy_award = remaining >= 4 &&
++                            award[0] == 0x1D && award[1] == 0x0E && award[2] == 0 &&
++                            (is_key_item_type(award[3]) ||
++                             is_recoverable_redux_key_pool_item(award[3]));
++                        /* get_inventory_item(0,0); swap: keep both the user
++                         * and selected Goods slot for the theater's check. */
++                        bool legacy_use = remaining >= 6 &&
++                            memcmp(award, (uint8_t[]){0x19,0x19,0,0,0x1B,0x04},6) == 0;
++                        if (legacy_award || legacy_use) {
++                            resolve_text_jump(r, target);
++                            break;
++                        }
+                     }
+                 }
+             }
+--- a/src/game/inventory.c
++++ b/src/game/inventory.c
+@@ -1582,5 +1582,11 @@
+ bool is_key_item_type(uint16_t item_id) {
+     const ItemConfig *entry = get_item_entry(item_id);
++    /* Redux grants Show tickets through flag 788 when its Keys option is on,
++     * or through Goods when off. The source Keys menu never reads our pool.
++     * Pooling the physical award hides it from both menus. Keep it in Goods;
++     * restore_redux_regular_key_pool_items also recovers existing hidden copies.
++     * The source flag-only award and Original's native pool are unchanged. */
++    if (maternalbound_enabled() && item_id == 178) return false;
+     /* Active Redux ShopSys.BulkCheckLoop uses the otherwise unused Video
+      * Relaxant as a temporary reservation for EACH ordinary bag slot.
+      * Pooling/deduplicating it bypasses full(-1), charges for missing items
