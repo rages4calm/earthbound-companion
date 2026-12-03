@@ -12,6 +12,7 @@ DOCUMENTS = {
 }
 DOCUMENTS["distribution/PACKAGE-NOTES.md"] = "PACKAGE-NOTES.md"
 DOCUMENTS["docs/PRESENT-AUDIT.md"] = "PRESENT-AUDIT.md"
+DOCUMENTS["docs/TRANSLATION-PACKS.md"] = "TRANSLATION-PACKS.md"
 REPOSITORY = "https://github.com/rages4calm/earthbound-companion"
 
 def prepare(source: Path, destination: Path) -> list[Path]:

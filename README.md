@@ -8,18 +8,18 @@
 
 ## Community language mods
 
-The current source adds a documented text/font translation-pack importer for Original and Redux. [Make or install a language mod](docs/TRANSLATION-PACKS.md). This is a contributor format, not a bundled Spanish translation or arbitrary translated-ROM support. It is not included in the 1.0.38 / preview.45 downloads listed below yet.
+Companion includes a documented text/font translation-pack importer for Original and Redux. [Make or install a language mod](docs/TRANSLATION-PACKS.md). This is a contributor format, not a bundled Spanish translation or arbitrary translated-ROM support.
 
 ## Platforms and latest downloads
 
 | Platform | Latest release | Package to choose |
 |---|---|---|
-| Windows x64 | [Companion 1.0.38](https://github.com/rages4calm/earthbound-companion/releases/latest) | Windows ZIP — official release |
-| Linux x64 / SteamOS | [Platform preview.45](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.45) | `linux-x64` archive |
-| macOS Apple Silicon (ARM64) | [Platform preview.45](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.45) | `osx-arm64` archive |
-| macOS Intel (x64) | [Platform preview.45](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.45) | `osx-x64` archive |
-| Android ARM64 handhelds/phones/tablets | [Platform preview.45](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.45) | `android-arm64` APK — ROM setup on the device |
-| Android x64 | [Platform preview.45](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.45) | `android-x64` APK — emulator testing |
+| Windows x64 | [Companion 1.0.39](https://github.com/rages4calm/earthbound-companion/releases/latest) | Windows ZIP — official release |
+| Linux x64 / SteamOS | [Platform preview.46](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.46) | `linux-x64` archive |
+| macOS Apple Silicon (ARM64) | [Platform preview.46](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.46) | `osx-arm64` archive |
+| macOS Intel (x64) | [Platform preview.46](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.46) | `osx-x64` archive |
+| Android ARM64 handhelds/phones/tablets | [Platform preview.46](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.46) | `android-arm64` APK — ROM setup on the device |
+| Android x64 | [Platform preview.46](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.46) | `android-x64` APK — emulator testing |
 
 Linux, macOS and Android builds are **community previews**; full playthroughs and broader device testing are still pending. Linux requires glibc 2.38+, macOS requires 12+, and Android requires 8.0+. macOS previews are not notarized. [Platform setup, features and testing limits](docs/PORTABILITY.md).
 
@@ -43,10 +43,10 @@ Desktop and Android builds set up Original and Redux from your own clean USA ROM
 **Discord contact:** `chrono.trigger`
 
 > [!NOTE]
-> **Community platform previews:** Linux x64/SteamOS, macOS Apple Silicon/Intel and Android ARM64/x64 share the native game core, settings, Story Shuffle and achievements. [Linux/macOS preview.45](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.45) · [Android preview.45](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.45) · [setup and coverage](docs/PORTABILITY.md). Android handheld users can hide the touch overlay in **Controls → Show touch controls**. New-platform gameplay still needs community testing.
+> **Community platform previews:** Linux x64/SteamOS, macOS Apple Silicon/Intel and Android ARM64/x64 share the native game core, settings, Story Shuffle and achievements. [Linux/macOS preview.46](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.46) · [Android preview.46](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.46) · [setup and coverage](docs/PORTABILITY.md). Android handheld users can hide the touch overlay in **Controls → Show touch controls**. New-platform gameplay still needs community testing.
 
 > [!NOTE]
-> **1.0.38 / platform preview.45.** Macs: the game renders at full Retina sharpness, and the Linux/Mac launcher reads your display size (first start uses it, and **Match this display** sets it any time). Windows is unchanged apart from the version. [Release notes](docs/RELEASE-1.0.38.md) · [Scope and coverage](MAINTENANCE.md) · [Report a bug](https://github.com/rages4calm/earthbound-companion/issues/new?template=bug-report.yml).
+> **1.0.39 / platform preview.46.** Import community translation packs on every platform, with separate saves and a documented authoring tool. Original/Redux support, exact-base checks and RecompLauncher integration are preserved. No complete translation is bundled. [Release notes](docs/RELEASE-1.0.39.md) · [Scope and coverage](MAINTENANCE.md) · [Report a bug](https://github.com/rages4calm/earthbound-companion/issues/new?template=bug-report.yml).
 
 > [!NOTE]
 > **Windows 1.0.6 / platform preview.18 fix battle color blending and per-layer distortion in both editions, plus Redux death/retry cinematic bars and escalator running poses.** It supports Original EarthBound and Companion's pinned native MaternalBound Redux adaptation. The owner completed Redux through the credits, with equipment/stat boosts for final testing; community testers also report completing both editions. The Redux input remains `897d0083`, rather than automatically following newer upstream changes. Exhaustive campaign parity, full randomized progression and every combat/music combination remain unverified. [Redux version and coverage](MATERNALBOUND-NATIVE.md).

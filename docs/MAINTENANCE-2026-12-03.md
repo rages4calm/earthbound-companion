@@ -57,7 +57,7 @@ identify managed installations. Translation data and saves are under `UserData`,
 already covered by the manifest's save preservation rules. No owner installation,
 personal save, ROM or installed donor pack was modified.
 
-This is a source update. Published 1.0.38 / preview.45 assets have not been replaced
-and do not yet contain the new importer. Future releases must retain the existing
+The initial change was source-only; 1.0.39 / preview.46 packages the importer.
+See RELEASE-1.0.39.md and its release receipt for publication verification. Releases retain the existing
 Windows ZIP plus Linux tarball and both Mac ZIPs on the full release, alongside
 the separate platform preview assets, as documented in the release workflow.
