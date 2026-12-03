@@ -1,6 +1,6 @@
 # Redux theater ticket follow-up
 
-Local fix for [the follow-up on issue #15](https://github.com/rages4calm/earthbound-companion/issues/15#issuecomment-7359936678). Not yet included in a published release.
+Fix for [the follow-up on issue #15](https://github.com/rages4calm/earthbound-companion/issues/15#issuecomment-7359936678). Published in [1.0.40 / platform preview.47](RELEASE-1.0.40.md); see the [release verification](../validation/release-1.0.40.json).
 
 The earlier fix prevented a crash while awarding a Show ticket. It did not check the complete purchase and theater-entry sequence. With Redux's Keys option off, the source script gives a physical ticket, but the native inventory moved it into a shared key-item pool. Redux's Keys menu reads flag 788 instead, so the ticket was invisible in both menus. The doorman's physical-ticket script also lost the selected character register while checking the Keys setting.
 
