@@ -1,0 +1,41 @@
+{
+  "passed": true,
+  "results": [
+    {
+      "edition": "original",
+      "passed": true,
+      "checks": [
+        "PASS homesickness sets only the correct status; disable option remains effective",
+        "PASS valid battle-target bits and invalid Auto Fight sentinel",
+        "PASS generated courier path, reverse-copy and later pathfinding preserve delivery slots",
+        "PASS quicksave round-trip, cold restore and malformed layout/index rejection leave live state intact",
+        "PASS normal-save round-trip retains level and inventory"
+      ]
+    },
+    {
+      "edition": "original",
+      "check": "previous-release-quicksave",
+      "passed": true
+    },
+    {
+      "edition": "redux",
+      "passed": true,
+      "checks": [
+        "PASS homesickness sets only the correct status; disable option remains effective",
+        "PASS valid battle-target bits and invalid Auto Fight sentinel",
+        "PASS generated courier path, reverse-copy and later pathfinding preserve delivery slots",
+        "PASS quicksave round-trip, cold restore and malformed layout/index rejection leave live state intact",
+        "PASS normal-save round-trip retains level and inventory"
+      ]
+    },
+    {
+      "edition": "redux",
+      "check": "previous-release-quicksave",
+      "passed": true
+    }
+  ],
+  "ownerDataTouched": false,
+  "limits": [
+    "Synthetic open collision grid; not a full courier quest or campaign playthrough."
+  ]
+}
