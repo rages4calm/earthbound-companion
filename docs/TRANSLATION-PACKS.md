@@ -36,7 +36,7 @@ copies of your privately generated `assets.pak`. Never distribute a ROM or a ful
 asset pack. Share the delta manifest and your own licensed source material.
 
 Format 1 supports the allowlisted assets in
-[`translation-assets.json`](../Companion/translation-assets.json): dialogue, inline
+[`translation-assets.json`](https://github.com/rages4calm/earthbound-companion/blob/main/Companion/translation-assets.json): dialogue, inline
 text, selected interface text tables, and native fonts. Asset IDs, offsets and
 lengths must stay unchanged. This protects the native address layout; it does not
 prove that an arbitrary binary edit preserved script logic.

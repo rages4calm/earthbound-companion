@@ -30,7 +30,7 @@ def main():
     expected_doc=hashlib.sha256(doc.read_bytes()).hexdigest();doc.write_text('OLD DOCUMENT FIXTURE',encoding='utf-8')
     # Portable data is stored outside the program; Windows stores it in-place.
     data=install if windows else a.output/'private-data';data.mkdir(exist_ok=True)
-    private=['Game/assets.pak','Game/saves/earthbound.srm','Profiles/Redux/assets.pak','UserData/settings.json','UserData/Seeds/test/seed.json','msu/music.pcm']
+    private=['Game/assets.pak','Game/saves/earthbound.srm','Profiles/Redux/assets.pak','UserData/settings.json','UserData/Seeds/test/seed.json','UserData/Translations/test/assets.pak','UserData/Translations/test/translation.json','UserData/ContentProfiles/test/Game/saves/earthbound.srm','msu/music.pcm']
     for rel in private:
         p=data/rel;p.parent.mkdir(exist_ok=True,parents=True);p.write_bytes(('PRIVATE FIXTURE '+rel).encode())
     before={rel:hashlib.sha256((data/rel).read_bytes()).hexdigest() for rel in private}
