@@ -27,9 +27,11 @@ Translation data and saves are under the existing preserved `UserData` paths.
 
 Windows/shared launcher builds, focused translation tests, save-isolation checks,
 existing updater tests and bounded native startup checks passed during development.
-Release CI rebuilds all platforms and checks packaged updater/restart behavior,
-Mac signatures/layout, Android signing/content and emulator startup. The release
-receipt records the completed build runs and uploaded asset checksums.
+Release CI rebuilt all platforms and passed packaged updater/restart checks,
+Mac signatures/layout, Android signing/content and emulator startup. All nine
+public downloads were verified, along with each platform's live update selection.
+The [release receipt](https://github.com/rages4calm/earthbound-companion/blob/main/validation/release-1.0.39.json)
+records the completed build runs, archive checks and uploaded asset checksums.
 
 No complete translated playthrough or physical Android/Retina gameplay check is
 claimed. Issue #29 (gold mine) remains open: compiled Redux progression and map

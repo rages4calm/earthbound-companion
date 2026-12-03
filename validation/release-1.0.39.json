@@ -1,0 +1,322 @@
+{
+  "passed": true,
+  "date": "2026-12-03",
+  "feature": "Community translation-pack import and author guide for Original and MaternalBound Redux",
+  "windowsTag": "v1.0.39",
+  "platformTag": "v0.5.0-ports-preview.46",
+  "builds": {
+    "windows": {
+      "id": 47212702879,
+      "attempt": 1,
+      "conclusion": "success",
+      "headSha": "8f9510d7e617446c07f3671fc1660dbd191cb0d7",
+      "status": "completed",
+      "url": "https://github.com/rages4calm/earthbound-companion/actions/runs/47212702879"
+    },
+    "platforms": {
+      "id": 47215805742,
+      "attempt": 1,
+      "conclusion": "success",
+      "headSha": "c453c9c5b173f16f6d707f5b733ad3f8398440d7",
+      "status": "completed",
+      "url": "https://github.com/rages4calm/earthbound-companion/actions/runs/47215805742"
+    },
+    "previewPublisher": {
+      "id": 47216911051,
+      "attempt": 1,
+      "conclusion": "success",
+      "headSha": "c453c9c5b173f16f6d707f5b733ad3f8398440d7",
+      "status": "completed",
+      "url": "https://github.com/rages4calm/earthbound-companion/actions/runs/47216911051"
+    },
+    "storePublisher": {
+      "id": 47216916207,
+      "attempt": 1,
+      "conclusion": "success",
+      "headSha": "c453c9c5b173f16f6d707f5b733ad3f8398440d7",
+      "status": "completed",
+      "url": "https://github.com/rages4calm/earthbound-companion/actions/runs/47216916207"
+    }
+  },
+  "supersededRuns": [
+    {
+      "id": 47212709704,
+      "reason": "Cancelled before completion to include standalone guide link and expanded updater fixtures."
+    },
+    {
+      "id": 47213143675,
+      "attempts": 2,
+      "reason": "Apple Silicon stayed queued; replaced with macOS 26 build. Other jobs passed; their artifacts are not in this release."
+    },
+    {
+      "id": 47213186769,
+      "reason": "Publisher stopped on cancelled superseded build; no packages published."
+    },
+    {
+      "id": 47213194638,
+      "reason": "Publisher stopped on cancelled superseded build; no packages published."
+    }
+  ],
+  "windowsArchive": {
+    "integrity": true,
+    "files": 56,
+    "sha256": "db2a6622082ebdeaf1a67ddbda20653645d0bb34c2918dcae0f204dc0c73a5a4",
+    "nativeSHA256": "9db74df9cdd5235a5fbecf58dd0130ee31e223c9b976b9f242c6371faea62141",
+    "manifestMatchesSource": true,
+    "launcherAndNativePresent": true,
+    "translationGuidePresent": true,
+    "privatePayloadsAbsent": true
+  },
+  "storeArchives": [
+    {
+      "name": "EarthBound-Companion-Linux-x64.tar.gz",
+      "sha256": "a76c3bc97bfafab79de6bbdb865803cb4faddaa7db03e39bfcb775bd25ba7490",
+      "files": 263,
+      "manifestMatchesSource": true,
+      "launchPathPresent": true,
+      "executableBitPresent": true,
+      "nativePresent": true,
+      "guidePresent": true,
+      "privatePayloadsAbsent": true,
+      "macCodeOnlyLayout": false
+    },
+    {
+      "name": "EarthBound-Companion-macOS-arm64.zip",
+      "sha256": "83d76c88efaa975402f15c2607dda341ef8d51667f40dded8d7ebf0f8f359a0c",
+      "files": 50,
+      "manifestMatchesSource": true,
+      "launchPathPresent": true,
+      "executableBitPresent": true,
+      "nativePresent": true,
+      "guidePresent": true,
+      "privatePayloadsAbsent": true,
+      "macCodeOnlyLayout": true
+    },
+    {
+      "name": "EarthBound-Companion-macOS-x64.zip",
+      "sha256": "4e812cc6ca9609ce8e8f7b1ec7308f630249561cd5c9b4279d7d56b8bdb6a227",
+      "files": 50,
+      "manifestMatchesSource": true,
+      "launchPathPresent": true,
+      "executableBitPresent": true,
+      "nativePresent": true,
+      "guidePresent": true,
+      "privatePayloadsAbsent": true,
+      "macCodeOnlyLayout": true
+    }
+  ],
+  "packagedUpdaters": {
+    "win-x64": {
+      "passed": true,
+      "platform": "win-x64",
+      "actualPackagedLauncher": true,
+      "downloadDigest": "db2a6622082ebdeaf1a67ddbda20653645d0bb34c2918dcae0f204dc0c73a5a4",
+      "httpRequests": [
+        "/releases",
+        "/package"
+      ],
+      "helperRestart": {
+        "Restarted": true,
+        "Version": "1.0.39",
+        "Message": "Update installed. Saves, settings and game data were preserved."
+      },
+      "protectedFixtureFiles": 9,
+      "macSignatureVerified": false,
+      "ownerDataWritten": false
+    },
+    "linux-x64": {
+      "passed": true,
+      "platform": "linux-x64",
+      "actualPackagedLauncher": true,
+      "downloadDigest": "a76c3bc97bfafab79de6bbdb865803cb4faddaa7db03e39bfcb775bd25ba7490",
+      "httpRequests": [
+        "/releases",
+        "/package"
+      ],
+      "helperRestart": {
+        "Restarted": true,
+        "Version": "0.5.0-ports-preview.46",
+        "Message": "Update installed. Saves, settings and game data were preserved."
+      },
+      "protectedFixtureFiles": 9,
+      "macSignatureVerified": false,
+      "ownerDataWritten": false
+    },
+    "osx-x64": {
+      "passed": true,
+      "platform": "osx-x64",
+      "actualPackagedLauncher": true,
+      "downloadDigest": "d6af9629e45beb01dd281faa85dd99677f59bcce881b78e11dbe289fae089163",
+      "httpRequests": [
+        "/releases",
+        "/package"
+      ],
+      "helperRestart": {
+        "Restarted": true,
+        "Version": "0.5.0-ports-preview.46",
+        "Message": "Update installed. Saves, settings and game data were preserved."
+      },
+      "protectedFixtureFiles": 9,
+      "macSignatureVerified": true,
+      "ownerDataWritten": false
+    },
+    "osx-arm64": {
+      "passed": true,
+      "platform": "osx-arm64",
+      "actualPackagedLauncher": true,
+      "downloadDigest": "dfd36bdd8f9c4e168d05717f69fa5bc59bd19e762c115ea7de0eac5b23a4cc1e",
+      "httpRequests": [
+        "/releases",
+        "/package"
+      ],
+      "helperRestart": {
+        "Restarted": true,
+        "Version": "0.5.0-ports-preview.46",
+        "Message": "Update installed. Saves, settings and game data were preserved."
+      },
+      "protectedFixtureFiles": 9,
+      "macSignatureVerified": true,
+      "ownerDataWritten": false
+    }
+  },
+  "portableUpdaterChecks": {
+    "linux-x64": 42,
+    "osx-x64": 42,
+    "osx-arm64": 42
+  },
+  "translationChecks": {
+    "pythonTestsPassed": 5,
+    "originalAndReduxPrivateFixturesPassed": true,
+    "exactBaseOutputHashes": true,
+    "rangeAndOverlapValidation": true,
+    "saveIsolationAndColdSelection": true,
+    "basePacksUnchanged": true
+  },
+  "android": {
+    "bothArchitecturesBuiltAndPackageChecked": true,
+    "persistentSigningKeyVerified": true,
+    "emulatorLauncherAndNativeSelftestsPassed": true,
+    "physicalDeviceGameplayTested": false
+  },
+  "recompLauncher": {
+    "manifestUnchanged": true,
+    "fullReleaseIncludesAllFourStorePackages": true,
+    "launchPathsAndExecutableBitsChecked": true,
+    "managedInstallUpdaterGuardTested": true,
+    "clientInstallEndToEndTested": false
+  },
+  "updaterSelection": [
+    {
+      "Platform": "win-x64",
+      "Tag": "v1.0.39",
+      "Asset": "EarthBound-Companion-Windows-v1.0.39.zip"
+    },
+    {
+      "Platform": "linux-x64",
+      "Tag": "v0.5.0-ports-preview.46",
+      "Asset": "EarthBound-Companion-linux-x64-preview.tar.gz"
+    },
+    {
+      "Platform": "osx-arm64",
+      "Tag": "v0.5.0-ports-preview.46",
+      "Asset": "EarthBound-Companion-osx-arm64-preview.tar.gz"
+    },
+    {
+      "Platform": "osx-x64",
+      "Tag": "v0.5.0-ports-preview.46",
+      "Asset": "EarthBound-Companion-osx-x64-preview.tar.gz"
+    },
+    {
+      "Platform": "android-arm64",
+      "Tag": "v0.5.0-ports-preview.46",
+      "Asset": "EarthBound-Companion-android-arm64-preview.apk"
+    },
+    {
+      "Platform": "android-x64",
+      "Tag": "v0.5.0-ports-preview.46",
+      "Asset": "EarthBound-Companion-android-x64-preview.apk"
+    }
+  ],
+  "publicVerification": {
+    "latest": "v1.0.39",
+    "assets": [
+      {
+        "tag": "v1.0.39",
+        "name": "EarthBound-Companion-Linux-x64.tar.gz",
+        "size": 125590696,
+        "digest": "sha256:a76c3bc97bfafab79de6bbdb865803cb4faddaa7db03e39bfcb775bd25ba7490",
+        "url": "https://github.com/rages4calm/earthbound-companion/releases/download/v1.0.39/EarthBound-Companion-Linux-x64.tar.gz",
+        "anonymousHTTP": 200
+      },
+      {
+        "tag": "v1.0.39",
+        "name": "EarthBound-Companion-macOS-arm64.zip",
+        "size": 87935347,
+        "digest": "sha256:83d76c88efaa975402f15c2607dda341ef8d51667f40dded8d7ebf0f8f359a0c",
+        "url": "https://github.com/rages4calm/earthbound-companion/releases/download/v1.0.39/EarthBound-Companion-macOS-arm64.zip",
+        "anonymousHTTP": 200
+      },
+      {
+        "tag": "v1.0.39",
+        "name": "EarthBound-Companion-macOS-x64.zip",
+        "size": 93567233,
+        "digest": "sha256:4e812cc6ca9609ce8e8f7b1ec7308f630249561cd5c9b4279d7d56b8bdb6a227",
+        "url": "https://github.com/rages4calm/earthbound-companion/releases/download/v1.0.39/EarthBound-Companion-macOS-x64.zip",
+        "anonymousHTTP": 200
+      },
+      {
+        "tag": "v1.0.39",
+        "name": "EarthBound-Companion-Windows-v1.0.39.zip",
+        "size": 128770985,
+        "digest": "sha256:db2a6622082ebdeaf1a67ddbda20653645d0bb34c2918dcae0f204dc0c73a5a4",
+        "url": "https://github.com/rages4calm/earthbound-companion/releases/download/v1.0.39/EarthBound-Companion-Windows-v1.0.39.zip",
+        "anonymousHTTP": 200
+      },
+      {
+        "tag": "v0.5.0-ports-preview.46",
+        "name": "EarthBound-Companion-android-arm64-preview.apk",
+        "size": 66616845,
+        "digest": "sha256:0476bde1d806f2b75d42b71ea8ace3e3eb121e3c06075197777fcf838e3b1303",
+        "url": "https://github.com/rages4calm/earthbound-companion/releases/download/v0.5.0-ports-preview.46/EarthBound-Companion-android-arm64-preview.apk",
+        "anonymousHTTP": 200
+      },
+      {
+        "tag": "v0.5.0-ports-preview.46",
+        "name": "EarthBound-Companion-android-x64-preview.apk",
+        "size": 67661215,
+        "digest": "sha256:63fe17019438cc04443c6ec221c3c6c0c5b04ce031e297385906e2cee2577fe7",
+        "url": "https://github.com/rages4calm/earthbound-companion/releases/download/v0.5.0-ports-preview.46/EarthBound-Companion-android-x64-preview.apk",
+        "anonymousHTTP": 200
+      },
+      {
+        "tag": "v0.5.0-ports-preview.46",
+        "name": "EarthBound-Companion-linux-x64-preview.tar.gz",
+        "size": 125590696,
+        "digest": "sha256:a76c3bc97bfafab79de6bbdb865803cb4faddaa7db03e39bfcb775bd25ba7490",
+        "url": "https://github.com/rages4calm/earthbound-companion/releases/download/v0.5.0-ports-preview.46/EarthBound-Companion-linux-x64-preview.tar.gz",
+        "anonymousHTTP": 200
+      },
+      {
+        "tag": "v0.5.0-ports-preview.46",
+        "name": "EarthBound-Companion-osx-arm64-preview.tar.gz",
+        "size": 87926802,
+        "digest": "sha256:dfd36bdd8f9c4e168d05717f69fa5bc59bd19e762c115ea7de0eac5b23a4cc1e",
+        "url": "https://github.com/rages4calm/earthbound-companion/releases/download/v0.5.0-ports-preview.46/EarthBound-Companion-osx-arm64-preview.tar.gz",
+        "anonymousHTTP": 200
+      },
+      {
+        "tag": "v0.5.0-ports-preview.46",
+        "name": "EarthBound-Companion-osx-x64-preview.tar.gz",
+        "size": 93549500,
+        "digest": "sha256:d6af9629e45beb01dd281faa85dd99677f59bcce881b78e11dbe289fae089163",
+        "url": "https://github.com/rages4calm/earthbound-companion/releases/download/v0.5.0-ports-preview.46/EarthBound-Companion-osx-x64-preview.tar.gz",
+        "anonymousHTTP": 200
+      }
+    ],
+    "anonymousDownloads200": 9,
+    "localArchiveDigestsMatched": 4
+  },
+  "ownerInstallationsModified": false,
+  "fullTranslatedCampaignVerified": false,
+  "remainingIssue29": "Gold-mine blocker not reproduced; reporter save requested; remains open."
+}

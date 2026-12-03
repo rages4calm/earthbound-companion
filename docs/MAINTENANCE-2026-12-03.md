@@ -51,13 +51,17 @@ The native gameplay implementation and assets were not changed.
 ## RecompLauncher / store preservation
 
 `recomplauncher.json`, startup filenames/arguments, updater ownership detection,
-and all release/package workflows are unchanged. Integration tests confirm
+and release asset names are unchanged. Integration tests confirm
 `RECOMPLAUNCHER=1`, install-root `recompdata`, and the Mac app/sibling marker still
 identify managed installations. Translation data and saves are under `UserData`,
 already covered by the manifest's save preservation rules. No owner installation,
 personal save, ROM or installed donor pack was modified.
 
-The initial change was source-only; 1.0.39 / preview.46 packages the importer.
-See RELEASE-1.0.39.md and its release receipt for publication verification. Releases retain the existing
+The initial change was source-only; 1.0.39 / preview.46 packages the importer and
+author guide. Apple Silicon release CI uses the macOS 26 runner after the macOS 15
+runner repeatedly stayed queued; the macOS deployment target remains 12.0.
+See [release notes](RELEASE-1.0.39.md) and the
+[release receipt](../validation/release-1.0.39.json) for publication verification.
+Releases retain the existing
 Windows ZIP plus Linux tarball and both Mac ZIPs on the full release, alongside
 the separate platform preview assets, as documented in the release workflow.
