@@ -3,6 +3,8 @@ using System.Text;
 using System.Text.Json;
 using EarthBoundCompanion;
 
+if(args.Length==4&&args[0]=="--translation-test"){TranslationTests.Run(args[1],args[2],args[3]);return;}
+
 string root=Path.Combine(Path.GetTempPath(),"eb-port-test-"+Guid.NewGuid().ToString("N"));
 Settings.OverrideRoot=root;
 Directory.CreateDirectory(Settings.BaseGame);

@@ -6,6 +6,10 @@
 
 <a href="https://recomplauncher.com/game/earthbound-companion-2"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
 
+## Community language mods
+
+The current source adds a documented text/font translation-pack importer for Original and Redux. [Make or install a language mod](docs/TRANSLATION-PACKS.md). This is a contributor format, not a bundled Spanish translation or arbitrary translated-ROM support. It is not included in the 1.0.38 / preview.45 downloads listed below yet.
+
 ## Platforms and latest downloads
 
 | Platform | Latest release | Package to choose |

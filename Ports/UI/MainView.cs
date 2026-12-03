@@ -69,6 +69,8 @@ public sealed partial class MainView : UserControl {
    p.Children.Add(Action("Set up Original from ROM",()=>SetUpRom(false)));
    p.Children.Add(Action("Set up Redux from ROM",()=>SetUpRom(true)));
   }else p.Children.Add(Text("Prepare the asset packs with Companion on a computer, then transfer them privately to your Android device."));
+  p.Children.Add(Text("Community translations use separate saves. Import a compatible .ebtranslation.json; no full translation is bundled. Story Shuffle and RetroAchievements are unavailable for translated packs."));
+  p.Children.Add(Action("Import / select translation",async()=>{if(gameRunning)throw new IOException("Close the game before changing its translation.");var path=await Pick("Companion translation","*.ebtranslation.json");if(path==null)return;Capture();string name=await Task.Run(()=>TranslationPacks.Import(path,settings));seeds.SelectedItem=null;Refresh();status.Text=name+" selected with separate saves.";}));
   p.Children.Add(Action("Select Original",()=>{settings.AssetPack="";settings.ReduxDevelopmentEnabled=false;settings.Save();seeds.SelectedItem=null;status.Text="Original selected.";return Task.CompletedTask;}));
   p.Children.Add(Action("Select Redux",()=>{ReduxProfileService.Select(settings);seeds.SelectedItem=null;status.Text="Redux selected.";return Task.CompletedTask;}));
   p.Children.Add(Action("Save setup error report…",async()=>{var path=Path.Combine(Settings.User,"setup-diagnostics.txt");if(setupReport==null&&!File.Exists(path))throw new IOException("Run ROM setup first to create a report.");await ExportFile("Save setup error report","EarthBound-setup-report.txt",setupReport!=null?System.Text.Encoding.UTF8.GetBytes(setupReport):await File.ReadAllBytesAsync(path));}));

@@ -12,4 +12,5 @@
   </PropertyGroup>
   <ItemGroup><EmbeddedResource Include="randomizer-layout.json" /><EmbeddedResource Include="progression-policy*.json" /><EmbeddedResource Include="..\research\msu-manifest.json" Link="msu-manifest.json" /></ItemGroup>
   <ItemGroup><EmbeddedResource Include="Assets\earthbound-companion.ico" LogicalName="EarthBoundCompanion.AppIcon" /></ItemGroup>
+ <ItemGroup><EmbeddedResource Include="translation-assets.json" /></ItemGroup>
 </Project>

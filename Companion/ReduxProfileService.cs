@@ -18,6 +18,7 @@ static class ReduxProfileService {
   settings.AssetPack=Pack;settings.ReduxDevelopmentEnabled=true;settings.Save();
  }
  internal static bool AllowDevelopmentLaunch(Settings settings){
+  if(TranslationPacks.ValidateSelected(settings,out bool translatedRedux))return translatedRedux;
   var bytes=File.ReadAllBytes(settings.Pak);
   ProgressionPolicy policy;
   try{policy=ProgressionGuard.CheckBase(bytes);}catch(InvalidDataException){return false;}

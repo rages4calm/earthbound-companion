@@ -10,7 +10,8 @@
   <Compile Include="../../Companion/SetupWorkflow.cs" Link="Shared/SetupWorkflow.cs" />
   <Compile Include="../../Companion/SetupDiagnostics.cs" Link="Shared/SetupDiagnostics.cs" />
 
-  <Compile Include="../../Companion/Settings.cs;../../Companion/HostRuntime.cs;../../Companion/Randomizer.cs;../../Companion/StoryShuffleV4.cs;../../Companion/ProgressionGuard.cs;../../Companion/SaveRecovery.cs;../../Companion/SetupService.cs;../../Companion/ReduxProfileService.cs;../../Companion/ReduxPackUpgrade.cs;../../Companion/GameLaunch.cs;../../Companion/RetroAchievementsAccount.cs" Link="Shared/%(Filename)%(Extension)" />
+  <Compile Include="../../Companion/TranslationPacks.cs;../../Companion/Settings.cs;../../Companion/HostRuntime.cs;../../Companion/Randomizer.cs;../../Companion/StoryShuffleV4.cs;../../Companion/ProgressionGuard.cs;../../Companion/SaveRecovery.cs;../../Companion/SetupService.cs;../../Companion/ReduxProfileService.cs;../../Companion/ReduxPackUpgrade.cs;../../Companion/GameLaunch.cs;../../Companion/RetroAchievementsAccount.cs" Link="Shared/%(Filename)%(Extension)" />
   <EmbeddedResource Include="../../Companion/randomizer-layout.json;../../Companion/progression-policy*.json;../../research/msu-manifest.json" LogicalName="EarthBoundCompanion.%(Filename)%(Extension)" />
  </ItemGroup>
+ <ItemGroup><EmbeddedResource Include="../../Companion/translation-assets.json" /></ItemGroup>
 </Project>
