@@ -115,7 +115,7 @@ diff --git a/src/core/state_dump.c b/src/core/state_dump.c
 +    FC_AOS(SECTION_WINDOW, WindowSystemState, windows, WindowInfo, title_slot,
 +           MAX_WINDOWS, uint8_t, 0, MAX_TITLED_WINDOWS, 0u),
 +    FC_AOS(SECTION_WINDOW, WindowSystemState, windows, WindowInfo, menu_count,
-+           MAX_WINDOWS, uint8_t, 0, 24, 0u),
++           MAX_WINDOWS, uint8_t, 0, MAX_MENU_ITEMS, 0u),
 +    FC_AOS(SECTION_WINDOW, WindowSystemState, windows, WindowInfo, content_tilemap_size,
 +           MAX_WINDOWS, uint16_t, 0, WINDOW_TILEMAP_POOL_SIZE, 0u),
 +    FC_AOS(SECTION_WINDOW, WindowSystemState, windows, WindowInfo, content_tilemap_offset,

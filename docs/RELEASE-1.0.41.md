@@ -7,7 +7,7 @@ Four focused backports from BrianPugh/earthbound, adapted to Companion's Origina
 - Invalid battle targets, such as a paralyzed Auto Fight turn's no-target sentinel, cannot cause an undefined bit shift.
 - Quicksave loading validates section sizes, required sections, mode IDs and critical indices before applying state. Invalid states are rejected without partially replacing the running game; the existing valid backup slot remains available.
 
-No game-data rebuild or new playthrough is needed. Companion's v16 quicksave layout, normal saves, save namespaces, Redux data and Story Shuffle recipes are unchanged. Normal saves and quicksaves from 1.0.40 were checked in isolated fixtures. This does not promise compatibility with arbitrary older or modified builds.
+No game-data rebuild or new playthrough is needed. Companion's v16 quicksave layout, normal saves, save namespaces, Redux data and Story Shuffle recipes are unchanged. Normal saves round-trip correctly, and quicksaves from 1.0.40 were loaded in isolated fixtures. This does not promise compatibility with arbitrary older or modified builds.
 
 **Updating:** Windows/Linux/macOS users can use Companion's Updates page or download the appropriate package. Android users should install the matching APK over the existing app without clearing app data (ARM64 for most devices, x64 for compatible devices/emulators). RecompLauncher/store installations should update through RecompLauncher.
 

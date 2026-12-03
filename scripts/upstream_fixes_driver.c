@@ -36,8 +36,9 @@ int main(int argc,char **argv) {
  bt.battler_target_flags=0;
  battle_target_battler(0); battle_target_battler(31);
  CHECK(bt.battler_target_flags==0x80000001u);
+ bt.battler_target_flags=4;
  battle_target_battler(32); battle_target_battler(65535);
- CHECK(bt.battler_target_flags==0x80000001u);
+ CHECK(bt.battler_target_flags==4);
  puts("PASS valid battle-target bits and invalid Auto Fight sentinel");
 
  entity_system_init();
@@ -69,6 +70,11 @@ int main(int argc,char **argv) {
  CHECK(state_dump_roundtrip_test());
  CHECK(state_dump_perturb_test());
  CHECK(state_dump_reject_test());
+ /* Companion expands the menu to 80 entries; upstream's literal 24 would
+  * wrongly reject a valid Keys/expanded-menu quicksave. */
+ win.windows[0].menu_count=MAX_MENU_ITEMS;
+ CHECK(state_dump_roundtrip_test());
+ win.windows[0].menu_count=0;
  StateSection table[MAX_SECTIONS];int n=build_section_table(table);
  CHECK(write_slot(1,1));
  int rng=find_section(table,n,SECTION_RNG);CHECK(rng>=0);
@@ -88,6 +94,9 @@ int main(int argc,char **argv) {
  win.windows[0].content_tilemap_size=2;
  win.windows[0].content_tilemap_offset=WINDOW_TILEMAP_POOL_SIZE-1;
  CHECK(write_slot(0,1));scribble_direct_sections(table,n,0xA5);
+ CHECK(!read_slot(0)&&direct_sections_hold(table,n,0xA5));CHECK(read_slot(1));
+ win.windows[0].menu_count=MAX_MENU_ITEMS+1;CHECK(write_slot(0,1));
+ scribble_direct_sections(table,n,0xA5);
  CHECK(!read_slot(0)&&direct_sections_hold(table,n,0xA5));CHECK(read_slot(1));
  puts("PASS quicksave round-trip, cold restore and malformed layout/index rejection leave live state intact");
  party_characters[0].level=20;party_characters[0].items[0]=42;
