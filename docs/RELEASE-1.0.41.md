@@ -17,6 +17,8 @@ Both editions passed the new compiled-runtime checks for homesickness, valid/inv
 
 An additional 23 bounded regression checks passed across Original/Redux, including save recovery, key items, encounters, transitions, Redux VM/AI/combat/movement, courier letterboxing/item handoff, and the recent theater-ticket fixes. Tests use private packs and isolated outputs; no owner saves/installations were changed. Courier routing used a synthetic open collision grid, not a full delivery quest or campaign playthrough.
 
+Release packages passed archive and launch-path checks on Windows, Linux and both Mac architectures. Packaged updater tests preserved nine protected fixture files and restarted successfully on all four desktop targets; Mac signatures also verified. RecompLauncher manifests and managed-update guards remain unchanged. Both signed Android APKs passed package checks, and the Android emulator passed launcher/native startup, input and MSU selftests. These are bounded checks, not physical-device gameplay or a fresh RecompLauncher client installation. See the [release verification receipt](https://github.com/rages4calm/earthbound-companion/blob/main/validation/release-1.0.41.json).
+
 ## Upstream credits
 
 - [Homesickness status group](https://github.com/BrianPugh/earthbound/commit/7b42f9ed6c3c3397f9bdf9cd591b68b95c3815a8)

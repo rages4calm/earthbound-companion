@@ -1,3 +1,7 @@
+# 1.0.41 / platform preview.48 - upstream gameplay and save fixes
+
+Fix homesickness changing the wrong status, pathfinding overwriting courier routes, and invalid battle targets causing an undefined bit shift. Quicksave loading now rejects malformed state before changing the running game, while preserving Companion's v16 layout and expanded menus. Original and Redux checks include normal saves and quicksaves from 1.0.40. Save namespaces and RecompLauncher/store integration are unchanged. See [release notes](docs/RELEASE-1.0.41.md).
+
 # 1.0.38 / platform preview.45 - Retina and display size on Mac
 
 The game window on macOS is now high-DPI, so Retina Macs render at the panel's full resolution instead of upscaling a half-resolution image. The Linux/Mac launcher reads the display's size: a first start uses it instead of a fixed 1920 × 1080 (larger than most laptop screens, especially in Mac points), the Display page shows it, and Match this display sets the window size from it. Windows is unchanged apart from the version. See [release notes](docs/RELEASE-1.0.38.md).
