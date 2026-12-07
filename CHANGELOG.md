@@ -1,3 +1,7 @@
+# 1.0.44 / platform preview.51 - For Sale Sign buyers
+
+The four For Sale Sign buyers were pointed at the sign's own "a customer is coming" line instead of their own text (the shop bank's MSG_SHOP1_DELIVERY_CUSTOMER_A-D), and a buyer who gave up was pointed at the sign's "expired" line instead of MSG_SHOP1_DELIVERY_NO_ITEMS_SCOLD. Each buyer's real text clears that buyer's delivery flag and starts the offer to buy; without it the buyer walked up, said nothing and left, and the flag stayed set, so Escargo Express refused to come. Checked against the original ROM bytes at every corrected address. Upstream bug, so it affected every platform. RecompLauncher/store integration is unchanged. See [release notes](docs/RELEASE-1.0.44.md).
+
 # 1.0.43 / platform preview.50 - RecompLauncher Easy Setup
 
 RecompLauncher can set the game up: recomplauncher.json asks for the player's EarthBound (USA) ROM, checks it against the known-good dump (3,145,728 bytes, CRC32 dc9bb451, the same copy the launcher's SHA-256 and RetroAchievements' MD5 identify) and runs a new windowless setup step, `--recomplauncher-prepare --rom=<ROM>`, in the Windows, Linux and Mac launchers. The step reuses the launcher's own ROM check and game-data build, reports a wrong ROM back to Easy Setup, prints progress, and says "Already built" when the game data is current, since RecompLauncher runs it after every update. The soundtrack is not downloaded by the step. Ordinary launches are unchanged. See [release notes](docs/RELEASE-1.0.43.md).

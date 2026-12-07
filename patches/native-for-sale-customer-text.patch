@@ -1,0 +1,49 @@
+diff --git a/src/entity/callroutine.c b/src/entity/callroutine.c
+index 664bdb63..a933699b 100644
+--- a/src/entity/callroutine.c
++++ b/src/entity/callroutine.c
+@@ -2132,12 +2132,15 @@ int16_t callroutine_dispatch(uint32_t rom_addr, int16_t entity_offset,
+      * earthbound-1995-03-27.yml/mother2.yml (where those old names still
+      * exist) to find the renamed US label at the same position in
+      * earthbound.yml, then that label's migrated address in text_refs.h.
+-     * Entry 7 (Zombie Paper) confirmed live; entries 3-6 (the "For Sale"
+-     * sign mail-order customers) shared one retry-over message even in the
+-     * old JP/prototype labeling (MSG_CUSTOMER_RETRY_OVER for all four), and
+-     * the US text has no per-customer success text either -- just one
+-     * shared MSG_GOODS1_FOR_SALE_SIGN_CUSTOMER_COMING/_EXPIRED pair, same
+-     * as the old table's shared-message pattern. */
++     * Entry 7 (Zombie Paper) confirmed live. Entries 3-6 are the For Sale
++     * sign buyers: their raw pointers are MSG_CUSTOMER_A-D and
++     * MSG_CUSTOMER_RETRY_OVER in the shop bank (C5B3BA + 248A/249E/24B2/
++     * 24C6 and + 2A37), which the US script names MSG_SHOP1_DELIVERY_
++     * CUSTOMER_A-D and MSG_SHOP1_DELIVERY_NO_ITEMS_SCOLD. Each buyer's text
++     * runs the offer-to-buy script and clears that buyer's delivery flag.
++     * Pointing them at the sign's own GOODS1 "customer coming"/"expired"
++     * lines made the buyer walk up, say nothing and leave with the flag
++     * still set, so Escargo Express then refused to come. */
+     static const struct { uint16_t index; uint32_t raw_success; uint32_t fixed_success;
+                            uint32_t raw_failure; uint32_t fixed_failure; } delivery_text_fixups[] = {
+         { 0, 0xC64BBF, MSG_SHOP3_PIZZA_DELIVERY_VISIT,
+@@ -2146,14 +2149,14 @@ int16_t callroutine_dispatch(uint32_t rom_addr, int16_t entity_offset,
+              0xC64515, MSG_SHOP3_ESCARGO_DELIVERY_GAVE_UP },
+         { 2, 0xC63EB0, MSG_SHOP3_ESCARGO_PICKUP_VISIT,
+              0xC6451A, MSG_SHOP3_ESCARGO_PICKUP_GAVE_UP },
+-        { 3, 0xC5D844, MSG_GOODS1_FOR_SALE_SIGN_CUSTOMER_COMING,
+-             0xC5DDF1, MSG_GOODS1_FOR_SALE_SIGN_EXPIRED },
+-        { 4, 0xC5D858, MSG_GOODS1_FOR_SALE_SIGN_CUSTOMER_COMING,
+-             0xC5DDF1, MSG_GOODS1_FOR_SALE_SIGN_EXPIRED },
+-        { 5, 0xC5D86C, MSG_GOODS1_FOR_SALE_SIGN_CUSTOMER_COMING,
+-             0xC5DDF1, MSG_GOODS1_FOR_SALE_SIGN_EXPIRED },
+-        { 6, 0xC5D880, MSG_GOODS1_FOR_SALE_SIGN_CUSTOMER_COMING,
+-             0xC5DDF1, MSG_GOODS1_FOR_SALE_SIGN_EXPIRED },
++        { 3, 0xC5D844, MSG_SHOP1_DELIVERY_CUSTOMER_A,
++             0xC5DDF1, MSG_SHOP1_DELIVERY_NO_ITEMS_SCOLD },
++        { 4, 0xC5D858, MSG_SHOP1_DELIVERY_CUSTOMER_B,
++             0xC5DDF1, MSG_SHOP1_DELIVERY_NO_ITEMS_SCOLD },
++        { 5, 0xC5D86C, MSG_SHOP1_DELIVERY_CUSTOMER_C,
++             0xC5DDF1, MSG_SHOP1_DELIVERY_NO_ITEMS_SCOLD },
++        { 6, 0xC5D880, MSG_SHOP1_DELIVERY_CUSTOMER_D,
++             0xC5DDF1, MSG_SHOP1_DELIVERY_NO_ITEMS_SCOLD },
+         { 7, 0xC7A542, MSG_EVT4_MACH_PIZZA_DELIVERS_ZOMBIE_PAPER,
+              0xC7A7D9, MSG_EVT4_ZOMBIE_PAPER_RETRY_TIMER },
+         { 8, 0xC6943A, MSG_GLOBAL_DELIVERY_PENCIL_ERASER,
