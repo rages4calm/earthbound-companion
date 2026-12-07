@@ -1,0 +1,52 @@
+{
+  "passed": true,
+  "windows": {
+    "tag": "v1.0.43",
+    "latest": true,
+    "buildRun": 47755023196,
+    "buildCommit": "44b2dab",
+    "nativeSHA256": "3e320853328fe0db369bb4d267fafc4573a131b6cb9f1b4bd1f4d573d25899ae",
+    "nativeUnchangedFrom": "v1.0.41",
+    "zip": {
+      "sha256": "d8de81ad9df5d94cad74ce15c367e259991a6b9b61d47fd0f06098420c4bc728",
+      "files": 59,
+      "integrity": true,
+      "privatePayloadsAbsent": true
+    },
+    "packagedUpdater": {
+      "ciPassed": true,
+      "localRunsPassed": 1
+    }
+  },
+  "ports": {
+    "tag": "v0.5.0-ports-preview.50",
+    "prerelease": true,
+    "buildRun": 47755027898,
+    "publisherRun": 47756624931
+  },
+  "recompLauncherAssets": {
+    "release": "v1.0.43",
+    "publisherRun": 47756629958
+  },
+  "change": "recomplauncher.json inputs.game (dumps USA 3145728 / crc32 dc9bb451) and prepare (--recomplauncher-prepare --rom={input:game}); both launchers handle the flag via Companion/RecompLauncherPrepare.cs",
+  "romIdentity": "CRC32 measured from the copy whose headerless SHA-256 equals SetupService.UsaRomSha256 (A8FE2226...) and whose MD5 equals RetroAchievements' a864b2e5...",
+  "prepareChecks": {
+    "wrongFile": "wrong-input game ..., exit 2",
+    "noRomNothingBuilt": "plain message, exit 1",
+    "realRom": "built in ~30 s, progress lines, exit 0, assets.pak 792370574832629c identical to the launcher's own build",
+    "secondRunWithAndWithoutRom": "progress 1 Already built, exit 0"
+  },
+  "expectedStoreFeatures": "Easy Setup, Checks the player's copy, Setup step, Save backups (4 of 6) once RecompLauncher scans 1.0.43; Settings and Mods deliberately not declared",
+  "anonymousDownloads200": 9,
+  "ownerInstallationsUpdated": {
+    "count": 2,
+    "from": "1.0.42",
+    "to": "1.0.43",
+    "payloadFilesVerifiedEach": 56,
+    "nonPackageFilesUnchanged": [
+      303,
+      42
+    ]
+  },
+  "fullCampaignVerified": false
+}
