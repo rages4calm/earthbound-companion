@@ -4,7 +4,47 @@
   "name": "EarthBound Companion",
   "repo": "rages4calm/earthbound-companion",
   "retroachievements": true,
-  "start": { "program": ["EarthBound Companion.exe", "EarthBoundCompanion.Portable", "EarthBound Companion Preview.app"] },
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your clean EarthBound (USA) SNES ROM (.sfc or .smc, 3,145,728 bytes; a 512-byte copier header is fine). Other regions and patched copies are not supported.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "sfc",
+            "smc"
+          ]
+        }
+      ],
+      "dumps": [
+        {
+          "name": "USA",
+          "size": 3145728,
+          "crc32": "dc9bb451"
+        }
+      ]
+    }
+  ],
+  "prepare": {
+    "program": [
+      "EarthBound Companion.exe",
+      "EarthBoundCompanion.Portable",
+      "EarthBound Companion Preview.app"
+    ],
+    "args": [
+      "--recomplauncher-prepare",
+      "--rom={input:game}"
+    ],
+    "label": "Building the game data from your ROM"
+  },
+  "start": {
+    "program": [
+      "EarthBound Companion.exe",
+      "EarthBoundCompanion.Portable",
+      "EarthBound Companion Preview.app"
+    ]
+  },
   "saves": [
     "{install}/Game/saves",
     "{install}/UserData",
@@ -12,8 +52,14 @@
     "{local}/EarthBoundCompanionPreview/UserData"
   ],
   "system": {
-    "windows": { "version": "10" },
-    "linux": { "glibc": "2.38" },
-    "macos": { "version": "12" }
+    "windows": {
+      "version": "10"
+    },
+    "linux": {
+      "glibc": "2.38"
+    },
+    "macos": {
+      "version": "12"
+    }
   }
 }

@@ -46,7 +46,7 @@ internal static class SetupService {
    return result;
   },installMsu?()=>InstallMsuAsync(progress,cancel):null,cancel);
 
- static async Task ValidateRomAsync(string path,CancellationToken cancel) {
+ internal static async Task ValidateRomAsync(string path,CancellationToken cancel) {
   var info=new FileInfo(path);if(!info.Exists)throw new IOException("That ROM file no longer exists.");
   if(info.Length is not (3145728 or 3146240))throw new InvalidDataException("Use a clean EarthBound (USA) ROM. The selected file has the wrong size.");
   await using var stream=File.OpenRead(path);if(info.Length==3146240)stream.Position=512;

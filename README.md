@@ -14,12 +14,12 @@ Companion includes a documented text/font translation-pack importer for Original
 
 | Platform | Latest release | Package to choose |
 |---|---|---|
-| Windows x64 | [Companion 1.0.42](https://github.com/rages4calm/earthbound-companion/releases/latest) | Windows ZIP — official release |
-| Linux x64 / SteamOS | [Platform preview.49](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.49) | `linux-x64` archive |
-| macOS Apple Silicon (ARM64) | [Platform preview.49](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.49) | `osx-arm64` archive |
-| macOS Intel (x64) | [Platform preview.49](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.49) | `osx-x64` archive |
-| Android ARM64 handhelds/phones/tablets | [Platform preview.49](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.49) | `android-arm64` APK — ROM setup on the device |
-| Android x64 | [Platform preview.49](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.49) | `android-x64` APK — emulator testing |
+| Windows x64 | [Companion 1.0.43](https://github.com/rages4calm/earthbound-companion/releases/latest) | Windows ZIP — official release |
+| Linux x64 / SteamOS | [Platform preview.50](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.50) | `linux-x64` archive |
+| macOS Apple Silicon (ARM64) | [Platform preview.50](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.50) | `osx-arm64` archive |
+| macOS Intel (x64) | [Platform preview.50](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.50) | `osx-x64` archive |
+| Android ARM64 handhelds/phones/tablets | [Platform preview.50](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.50) | `android-arm64` APK — ROM setup on the device |
+| Android x64 | [Platform preview.50](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.50) | `android-x64` APK — emulator testing |
 
 Linux, macOS and Android builds are **community previews**; full playthroughs and broader device testing are still pending. Linux requires glibc 2.38+, macOS requires 12+, and Android requires 8.0+. macOS previews are not notarized. [Platform setup, features and testing limits](docs/PORTABILITY.md).
 
@@ -43,10 +43,10 @@ Desktop and Android builds set up Original and Redux from your own clean USA ROM
 **Discord contact:** `chrono.trigger`
 
 > [!NOTE]
-> **Community platform previews:** Linux x64/SteamOS, macOS Apple Silicon/Intel and Android ARM64/x64 share the native game core, settings, Story Shuffle and achievements. [Linux/macOS preview.49](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.49) · [Android preview.49](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.49) · [setup and coverage](docs/PORTABILITY.md). Android handheld users can hide the touch overlay in **Controls → Show touch controls**. New-platform gameplay still needs community testing.
+> **Community platform previews:** Linux x64/SteamOS, macOS Apple Silicon/Intel and Android ARM64/x64 share the native game core, settings, Story Shuffle and achievements. [Linux/macOS preview.50](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.50) · [Android preview.50](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.50) · [setup and coverage](docs/PORTABILITY.md). Android handheld users can hide the touch overlay in **Controls → Show touch controls**. New-platform gameplay still needs community testing.
 
 > [!NOTE]
-> **1.0.42 / platform preview.49.** RecompLauncher now shows EarthBound Companion as working with RetroAchievements (casual), and the credits carry the RetroAchievements credit. The 1.0.41 safety fixes are unchanged. [Release notes](docs/RELEASE-1.0.42.md) · [Scope and coverage](MAINTENANCE.md) · [Report a bug](https://github.com/rages4calm/earthbound-companion/issues/new?template=bug-report.yml).
+> **1.0.43 / platform preview.50.** RecompLauncher can now set EarthBound Companion up for you: pick your ROM in Easy Setup and it checks the copy and builds the game data before the first Play. Nothing changes when you use the launcher yourself. [Release notes](docs/RELEASE-1.0.43.md) · [Scope and coverage](MAINTENANCE.md) · [Report a bug](https://github.com/rages4calm/earthbound-companion/issues/new?template=bug-report.yml).
 
 > [!NOTE]
 > **Windows 1.0.6 / platform preview.18 fix battle color blending and per-layer distortion in both editions, plus Redux death/retry cinematic bars and escalator running poses.** It supports Original EarthBound and Companion's pinned native MaternalBound Redux adaptation. The owner completed Redux through the credits, with equipment/stat boosts for final testing; community testers also report completing both editions. The Redux input remains `897d0083`, rather than automatically following newer upstream changes. Exhaustive campaign parity, full randomized progression and every combat/music combination remain unverified. [Redux version and coverage](MATERNALBOUND-NATIVE.md).
@@ -63,7 +63,7 @@ Dev.37 preserves shared black sprite outlines during overlap and removes the rem
 
 Dev.35 fixes the slight overworld camera jump when conversations and textboxes open or close. The smooth scenery offset is retained while text stays at fixed screen coordinates. [Fix and focused checks](docs/RELEASE-dev35.md).
 
-Dev.34 adds **46 offline achievements** across the story, all Sanctuaries, photography and battle goals, with native popups and a launcher list. Existing pilot unlocks and saves are preserved. [Full set and progress rules](docs/ACHIEVEMENTS.md) · [Focused checks](docs/RELEASE-dev34.md).
+Dev.34 added 46 offline achievements (since 1.0.31 replaced by [RetroAchievements](docs/RETROACHIEVEMENTS.md)) across the story, all Sanctuaries, photography and battle goals, with native popups and a launcher list. Existing pilot unlocks and saves are preserved. [Full set and progress rules](docs/ACHIEVEMENTS.md) · [Focused checks](docs/RELEASE-dev34.md).
 
 Dev.36 fixes sprite-overlap masks and ordinary door/fade camera jumps, adds controller hold-fast-forward, and puts the achievement list inside **Set Up** with earned icons and an optional unlock chime. [Update and focused checks](docs/RELEASE-dev36.md).
 

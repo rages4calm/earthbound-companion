@@ -1,3 +1,7 @@
+# 1.0.43 / platform preview.50 - RecompLauncher Easy Setup
+
+RecompLauncher can set the game up: recomplauncher.json asks for the player's EarthBound (USA) ROM, checks it against the known-good dump (3,145,728 bytes, CRC32 dc9bb451, the same copy the launcher's SHA-256 and RetroAchievements' MD5 identify) and runs a new windowless setup step, `--recomplauncher-prepare --rom=<ROM>`, in the Windows, Linux and Mac launchers. The step reuses the launcher's own ROM check and game-data build, reports a wrong ROM back to Easy Setup, prints progress, and says "Already built" when the game data is current, since RecompLauncher runs it after every update. The soundtrack is not downloaded by the step. Ordinary launches are unchanged. See [release notes](docs/RELEASE-1.0.43.md).
+
 # 1.0.42 / platform preview.49 - RetroAchievements note on RecompLauncher
 
 recomplauncher.json declares "retroachievements": true, so RecompLauncher's store page shows "Works with RetroAchievements (casual)". EarthBound Companion already meets those rules with its own integration: Casual mode only, the official set unchanged, its own User-Agent, a sign-in token rather than the password, and RetroAchievements off for Redux, Story Shuffle and custom packs. The README, CREDITS.md and RETROACHIEVEMENTS.md carry the credit "RetroAchievements support powered by RetroAchievements (retroachievements.org)"; CREDITS.md no longer describes the retired Companion Achievements engine. The game is unchanged from 1.0.41. See [release notes](docs/RELEASE-1.0.42.md).
