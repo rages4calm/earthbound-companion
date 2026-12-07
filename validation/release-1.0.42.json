@@ -1,0 +1,52 @@
+{
+  "passed": true,
+  "windows": {
+    "tag": "v1.0.42",
+    "latest": true,
+    "buildRun": 47750999918,
+    "buildCommit": "98fa817",
+    "nativeSHA256": "3e320853328fe0db369bb4d267fafc4573a131b6cb9f1b4bd1f4d573d25899ae",
+    "nativeUnchangedFrom": "v1.0.41 (taken from the published 1.0.41 ZIP)",
+    "zip": {
+      "sha256": "3493ddcc168eedad79a1e6a6b9fb87d32c329ed57c2e2445b04a625eecde713b",
+      "files": 59,
+      "integrity": true,
+      "privatePayloadsAbsent": true,
+      "recomplauncherRetroachievements": true
+    },
+    "packagedUpdater": {
+      "ciPassed": true,
+      "localRunsPassed": 1
+    }
+  },
+  "ports": {
+    "tag": "v0.5.0-ports-preview.49",
+    "prerelease": true,
+    "buildRun": 47751003840,
+    "publisherRun": 47752331359
+  },
+  "recompLauncherAssets": {
+    "release": "v1.0.42",
+    "publisherRun": 47752335884
+  },
+  "change": "recomplauncher.json \"retroachievements\": true (schema-valid on RecompLauncher's current schema); RetroAchievements credit line in README, CREDITS.md, RETROACHIEVEMENTS.md; CREDITS.md drops the retired Companion Achievements paragraph",
+  "raRulesMet": [
+    "Casual only (rc_client_set_hardcore_enabled 0)",
+    "official set unchanged (game 264, 163 achievements)",
+    "own User-Agent EarthBoundCompanion/<ver> rcheevos/12.5.0",
+    "token stored, never the password",
+    "off for Redux, Story Shuffle and custom packs"
+  ],
+  "anonymousDownloads200": 9,
+  "ownerInstallationsUpdated": {
+    "count": 2,
+    "from": "1.0.38",
+    "to": "1.0.42",
+    "payloadFilesVerifiedEach": 56,
+    "nonPackageFilesUnchanged": [
+      303,
+      42
+    ]
+  },
+  "fullCampaignVerified": false
+}
