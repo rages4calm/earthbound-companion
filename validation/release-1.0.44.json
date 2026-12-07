@@ -1,0 +1,54 @@
+{
+  "passed": true,
+  "windows": {
+    "tag": "v1.0.44",
+    "latest": true,
+    "buildRun": 47890759489,
+    "buildCommit": "5c2f053",
+    "nativeSHA256": "c2ac74b4aec8d37fa489593fac9f36f2d77448ce11ed372a67747988179bde74",
+    "nativeSource": "dev tree build-shared with patch 36 native-for-sale-customer-text.patch",
+    "zip": {
+      "sha256": "4d199d8e5da8f5a45d2dcbf6d484f2720ed2020d59a3ae32b3b1e2cf9f3f8927",
+      "recomplauncherManifestPresent": true
+    },
+    "packagedUpdater": {
+      "ciPassed": true,
+      "localRunsPassed": 1
+    }
+  },
+  "ports": {
+    "tag": "v0.5.0-ports-preview.51",
+    "prerelease": true,
+    "buildRun": 47890766172,
+    "macArm64": "two capacity cancellations (job not acquired), passed on third attempt",
+    "publisher": "GitHub Actions major outage: publish runs 47899832545/47899834660 never got runners and ended with no result; uploaded locally with the workflows' own size+server-digest checks"
+  },
+  "recompLauncherAssets": {
+    "release": "v1.0.44",
+    "files": [
+      "EarthBound-Companion-Linux-x64.tar.gz",
+      "EarthBound-Companion-macOS-arm64.zip",
+      "EarthBound-Companion-macOS-x64.zip"
+    ],
+    "serverDigestVerified": true,
+    "manifestUnchangedSince": "v1.0.43"
+  },
+  "change": "For Sale Sign buyer text pointers (timed deliveries 3-6) restored to MSG_SHOP1_DELIVERY_CUSTOMER_A-D / MSG_SHOP1_DELIVERY_NO_ITEMS_SCOLD; ROM bytes at C5D844/858/86C/880 and C5DDF1 checked",
+  "gameplayChecks": {
+    "signCallsBuyer": true,
+    "giveUpPathMatches1.0.43": true,
+    "buyerArrivalObserved": false
+  },
+  "anonymousDownloads200": 9,
+  "ownerInstallationsUpdated": {
+    "count": 2,
+    "from": "1.0.43",
+    "to": "1.0.44",
+    "payloadFilesVerifiedEach": 56,
+    "nonPackageFilesUnchanged": [
+      303,
+      42
+    ]
+  },
+  "fullCampaignVerified": false
+}
