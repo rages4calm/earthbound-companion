@@ -14,12 +14,12 @@ Companion includes a documented text/font translation-pack importer for Original
 
 | Platform | Latest release | Package to choose |
 |---|---|---|
-| Windows x64 | [Companion 1.0.41](https://github.com/rages4calm/earthbound-companion/releases/latest) | Windows ZIP — official release |
-| Linux x64 / SteamOS | [Platform preview.48](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.48) | `linux-x64` archive |
-| macOS Apple Silicon (ARM64) | [Platform preview.48](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.48) | `osx-arm64` archive |
-| macOS Intel (x64) | [Platform preview.48](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.48) | `osx-x64` archive |
-| Android ARM64 handhelds/phones/tablets | [Platform preview.48](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.48) | `android-arm64` APK — ROM setup on the device |
-| Android x64 | [Platform preview.48](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.48) | `android-x64` APK — emulator testing |
+| Windows x64 | [Companion 1.0.42](https://github.com/rages4calm/earthbound-companion/releases/latest) | Windows ZIP — official release |
+| Linux x64 / SteamOS | [Platform preview.49](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.49) | `linux-x64` archive |
+| macOS Apple Silicon (ARM64) | [Platform preview.49](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.49) | `osx-arm64` archive |
+| macOS Intel (x64) | [Platform preview.49](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.49) | `osx-x64` archive |
+| Android ARM64 handhelds/phones/tablets | [Platform preview.49](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.49) | `android-arm64` APK — ROM setup on the device |
+| Android x64 | [Platform preview.49](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.49) | `android-x64` APK — emulator testing |
 
 Linux, macOS and Android builds are **community previews**; full playthroughs and broader device testing are still pending. Linux requires glibc 2.38+, macOS requires 12+, and Android requires 8.0+. macOS previews are not notarized. [Platform setup, features and testing limits](docs/PORTABILITY.md).
 
@@ -43,10 +43,10 @@ Desktop and Android builds set up Original and Redux from your own clean USA ROM
 **Discord contact:** `chrono.trigger`
 
 > [!NOTE]
-> **Community platform previews:** Linux x64/SteamOS, macOS Apple Silicon/Intel and Android ARM64/x64 share the native game core, settings, Story Shuffle and achievements. [Linux/macOS preview.48](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.48) · [Android preview.48](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.48) · [setup and coverage](docs/PORTABILITY.md). Android handheld users can hide the touch overlay in **Controls → Show touch controls**. New-platform gameplay still needs community testing.
+> **Community platform previews:** Linux x64/SteamOS, macOS Apple Silicon/Intel and Android ARM64/x64 share the native game core, settings, Story Shuffle and achievements. [Linux/macOS preview.49](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.49) · [Android preview.49](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.49) · [setup and coverage](docs/PORTABILITY.md). Android handheld users can hide the touch overlay in **Controls → Show touch controls**. New-platform gameplay still needs community testing.
 
 > [!NOTE]
-> **1.0.41 / platform preview.48.** Fix homesickness status, courier path storage and an invalid Auto Fight target; validate quicksaves before restoring them. Original, Redux, existing saves and RecompLauncher integration are preserved. [Release notes](docs/RELEASE-1.0.41.md) · [Scope and coverage](MAINTENANCE.md) · [Report a bug](https://github.com/rages4calm/earthbound-companion/issues/new?template=bug-report.yml).
+> **1.0.42 / platform preview.49.** RecompLauncher now shows EarthBound Companion as working with RetroAchievements (casual), and the credits carry the RetroAchievements credit. The 1.0.41 safety fixes are unchanged. [Release notes](docs/RELEASE-1.0.42.md) · [Scope and coverage](MAINTENANCE.md) · [Report a bug](https://github.com/rages4calm/earthbound-companion/issues/new?template=bug-report.yml).
 
 > [!NOTE]
 > **Windows 1.0.6 / platform preview.18 fix battle color blending and per-layer distortion in both editions, plus Redux death/retry cinematic bars and escalator running poses.** It supports Original EarthBound and Companion's pinned native MaternalBound Redux adaptation. The owner completed Redux through the credits, with equipment/stat boosts for final testing; community testers also report completing both editions. The Redux input remains `897d0083`, rather than automatically following newer upstream changes. Exhaustive campaign parity, full randomized progression and every combat/music combination remain unverified. [Redux version and coverage](MATERNALBOUND-NATIVE.md).
@@ -77,7 +77,7 @@ Dev.30 fixes striped/corrupted credits photographs and repeating PSI effects in 
 
 ## Game features
 
-- **RetroAchievements:** the official EarthBound set and its Camera Shy, Rare Drops and Low Level Run subsets, earned on retroachievements.org while playing Original (Casual mode; Windows, Linux and macOS). See [RetroAchievements](docs/RETROACHIEVEMENTS.md).
+- **RetroAchievements:** the official EarthBound set and its Camera Shy, Rare Drops and Low Level Run subsets, earned on retroachievements.org while playing Original (Casual mode; Windows, Linux and macOS). See [RetroAchievements](docs/RETROACHIEVEMENTS.md). RetroAchievements support powered by RetroAchievements (retroachievements.org).
 
 - **Native Windows x64 gameplay:** compiled C/SDL2 game code with a self-contained PC launcher and guided setup from your own clean USA ROM.
 - **Two game modes:** original EarthBound and the pinned MaternalBound Redux native adaptation, with separate story saves.

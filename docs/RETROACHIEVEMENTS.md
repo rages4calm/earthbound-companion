@@ -2,6 +2,8 @@
 
 EarthBound Companion earns the official [EarthBound set on RetroAchievements](https://retroachievements.org/game/264) while you play Original EarthBound. It replaces the earlier built-in achievement list.
 
+RetroAchievements support powered by RetroAchievements (retroachievements.org).
+
 ## Turning it on
 
 1. Open EarthBound Companion and choose **Achievements** in the sidebar (Linux/macOS: the **Achievements** section).

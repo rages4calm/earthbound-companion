@@ -2,9 +2,7 @@
 
 Game executable and Android app icon: **princeofdalaam (Discord)**.
 
-**Companion Achievements:** original reusable C engine by Carl Prewitt Jr., MIT
-licensed. Local game definitions, adapters and launcher integration are maintained
-here. No RetroAchievements implementation or badge artwork is included.
+**RetroAchievements:** RetroAchievements support powered by RetroAchievements (retroachievements.org). The official EarthBound set and its subsets are RetroAchievements' own, earned in Casual mode; achievements are evaluated with [rcheevos](https://github.com/RetroAchievements/rcheevos) (MIT, see `Licenses/rcheevos-LICENSE`). No badge artwork is included. This replaced the earlier Companion Achievements engine in 1.0.31.
 
 Development route research: [Rick N. Bruns / SNESMaps — Giant Step map](https://www.snesmaps.com/maps/EarthBound/EarthboundMapGiantStep.html). The third-party map is referenced, not redistributed.
 

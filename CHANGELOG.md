@@ -1,3 +1,7 @@
+# 1.0.42 / platform preview.49 - RetroAchievements note on RecompLauncher
+
+recomplauncher.json declares "retroachievements": true, so RecompLauncher's store page shows "Works with RetroAchievements (casual)". EarthBound Companion already meets those rules with its own integration: Casual mode only, the official set unchanged, its own User-Agent, a sign-in token rather than the password, and RetroAchievements off for Redux, Story Shuffle and custom packs. The README, CREDITS.md and RETROACHIEVEMENTS.md carry the credit "RetroAchievements support powered by RetroAchievements (retroachievements.org)"; CREDITS.md no longer describes the retired Companion Achievements engine. The game is unchanged from 1.0.41. See [release notes](docs/RELEASE-1.0.42.md).
+
 # 1.0.41 / platform preview.48 - upstream gameplay and save fixes
 
 Fix homesickness changing the wrong status, pathfinding overwriting courier routes, and invalid battle targets causing an undefined bit shift. Quicksave loading now rejects malformed state before changing the running game, while preserving Companion's v16 layout and expanded menus. Original and Redux checks include normal saves and quicksaves from 1.0.40. Save namespaces and RecompLauncher/store integration are unchanged. See [release notes](docs/RELEASE-1.0.41.md).
