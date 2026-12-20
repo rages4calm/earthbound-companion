@@ -307,3 +307,5 @@ See [repository layout and build entrypoints](docs/REPOSITORY-LAYOUT.md) for the
 [**R.A.I.D. — Retro AI Development**](https://discord.gg/Ad9BwSzctP) · a Discord for AI-assisted retro reverse-engineering, decomp & recomp.
 
 I post all my projects and updates there. Join to discuss the games, share your work, or follow what I’m working on next.
+
+[**Gaia Labs**](https://discord.gg/kmcDSSrYXD) · a friend's Discord for people who prefer games the old-fashioned way: disassembly and ROM hacks. Check it out!
