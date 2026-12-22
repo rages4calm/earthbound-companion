@@ -13,6 +13,11 @@ on:
         description: Build release packages without additional runtime tests
         type: boolean
         default: false
+      mac_arm64_runner:
+        description: Apple Silicon runner (getmac = GetMac cloud Mac, for when GitHub has no Mac runner free)
+        type: choice
+        options: [macos-26, getmac]
+        default: macos-26
 permissions:
   contents: read
 concurrency:
@@ -41,7 +46,7 @@ jobs:
         include:
           - os: ubuntu-24.04
             rid: linux-x64
-          - os: macos-26
+          - os: ${{ github.event.inputs.mac_arm64_runner || 'macos-26' }}
             rid: osx-arm64
           - os: macos-15-intel
             rid: osx-x64
