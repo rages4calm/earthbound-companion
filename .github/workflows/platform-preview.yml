@@ -13,6 +13,10 @@ on:
         description: Build release packages without additional runtime tests
         type: boolean
         default: false
+      include_mac:
+        description: Also build the two Mac packages (off = Mac users keep the last published Mac version)
+        type: boolean
+        default: false
       mac_arm64_runner:
         description: Apple Silicon runner (getmac = GetMac cloud Mac, for when GitHub has no Mac runner free)
         type: choice
@@ -43,14 +47,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: ubuntu-24.04
-            rid: linux-x64
-          - os: ${{ github.event.inputs.mac_arm64_runner || 'macos-26' }}
-            rid: osx-arm64
-          - os: macos-15-intel
-            rid: osx-x64
-    runs-on: ${{ matrix.os }}
+        # Mac is opt-in: GitHub often has no Mac runner free, and a cancelled
+        # Mac job must not hold up the other platforms.
+        rid: ${{ fromJSON(github.event.inputs.include_mac == 'true' && '["linux-x64","osx-arm64","osx-x64"]' || '["linux-x64"]') }}
+    runs-on: ${{ matrix.rid == 'osx-arm64' && (github.event.inputs.mac_arm64_runner || 'macos-26') || matrix.rid == 'osx-x64' && 'macos-15-intel' || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

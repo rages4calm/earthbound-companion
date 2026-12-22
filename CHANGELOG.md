@@ -1,6 +1,6 @@
 # 1.0.45 / platform preview.52 - option to turn off Redux sprint stamina
 
-New Gameplay option, "Disable Redux sprint stamina" (issue #30), in the Windows launcher and the Linux/Mac/Android launcher. When it is on, Redux keeps the party's stamina at its rested value every frame, so running never tires them and they never become exhausted. Running, the run sprites and the Sprint speed setting still work. It is off by default, does nothing in Original, and is stored as `no_redux_stamina` in earthbound.ini. Native patch 37, native-redux-stamina-option.patch. Saves and RecompLauncher/store integration are unchanged. See [release notes](docs/RELEASE-1.0.45.md).
+New Gameplay option, "Disable Redux sprint stamina" (issue #30), in the Windows launcher and the Linux/Mac/Android launcher. When it is on, Redux keeps the party's stamina at its rested value every frame, so running never tires them and they never become exhausted. Running, the run sprites and the Sprint speed setting still work. It is off by default, does nothing in Original, and is stored as `no_redux_stamina` in earthbound.ini. Native patch 37, native-redux-stamina-option.patch. Saves and RecompLauncher/store integration are unchanged. Windows, Linux and Android only: there is no new Mac build, so Mac stays on 1.0.44 / preview.51 and RecompLauncher keeps offering those same Mac files. See [release notes](docs/RELEASE-1.0.45.md).
 
 # 1.0.44 / platform preview.51 - For Sale Sign buyers
 

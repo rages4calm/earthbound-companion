@@ -89,7 +89,13 @@ jobs:
             [ "${#files[@]}" -eq 2 ]
             for file in "${files[@]}"; do [[ "$file" = *.apk ]]; done
           else
-            [ "${#files[@]}" -eq 5 ]
+            # Linux + two Android packages; plus both Mac packages when built.
+            # The launcher offers each platform its newest release that has a
+            # package, so Mac users simply stay on their current version.
+            mac=0
+            for file in "${files[@]}"; do [[ "$file" = *osx-* ]] && mac=$((mac+1)); done
+            [ "$mac" -eq 0 ] || [ "$mac" -eq 2 ]
+            [ "${#files[@]}" -eq $((3+mac)) ]
           fi
           python - "${files[@]}" <<'PY'
           import hashlib, json, os, pathlib, subprocess, sys

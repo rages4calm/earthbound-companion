@@ -2,10 +2,11 @@
 
 ## How to get it
 
-- **Windows 1.0.28 or later, Linux, macOS:** open the launcher, choose **Updates**, then **Install update**. Saves, settings and game data are kept.
+- **Windows 1.0.28 or later, Linux:** open the launcher, choose **Updates**, then **Install update**. Saves, settings and game data are kept.
 - **Windows 1.0.27 or older:** download this release once and extract it over your existing folder.
-- **Installed through RecompLauncher:** RecompLauncher installs this update for you, on Windows, Linux and Mac.
+- **Installed through RecompLauncher:** RecompLauncher installs this update for you on Windows and Linux.
 - **Android:** install the matching APK over the existing app.
+- **Mac:** there is no new Mac build this time, so Mac doesn't have this option yet. Keep using [preview.51](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.51). The macOS files attached to the 1.0.45 release are the same preview.51 files, kept there so RecompLauncher can still install the game on a Mac.
 
 ## What's new
 

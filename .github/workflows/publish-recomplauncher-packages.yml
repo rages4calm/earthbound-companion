@@ -43,6 +43,11 @@ jobs:
           done
           gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft | grep -qx true
           gh run download "$BUILD_RUN" -D packages -p 'EarthBound-Companion-*-recomplauncher'
+          # RecompLauncher installs only from the latest full release, so when
+          # this run built no Mac packages, carry the current ones forward.
+          if ! find packages -name 'EarthBound-Companion-macOS-*.zip' | grep -q .; then
+            gh release download "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" -D packages/mac -p 'EarthBound-Companion-macOS-*.zip'
+          fi
           mapfile -d '' files < <(find packages -type f \( -name '*.tar.gz' -o -name '*.zip' \) -print0)
           [ "${#files[@]}" -eq 3 ]
           python - "${files[@]}" <<'PY'
