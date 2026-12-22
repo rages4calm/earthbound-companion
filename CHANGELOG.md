@@ -1,3 +1,7 @@
+# 1.0.45 / platform preview.52 - option to turn off Redux sprint stamina
+
+New Gameplay option, "Disable Redux sprint stamina" (issue #30), in the Windows launcher and the Linux/Mac/Android launcher. When it is on, Redux keeps the party's stamina at its rested value every frame, so running never tires them and they never become exhausted. Running, the run sprites and the Sprint speed setting still work. It is off by default, does nothing in Original, and is stored as `no_redux_stamina` in earthbound.ini. Native patch 37, native-redux-stamina-option.patch. Saves and RecompLauncher/store integration are unchanged. See [release notes](docs/RELEASE-1.0.45.md).
+
 # 1.0.44 / platform preview.51 - For Sale Sign buyers
 
 The four For Sale Sign buyers were pointed at the sign's own "a customer is coming" line instead of their own text (the shop bank's MSG_SHOP1_DELIVERY_CUSTOMER_A-D), and a buyer who gave up was pointed at the sign's "expired" line instead of MSG_SHOP1_DELIVERY_NO_ITEMS_SCOLD. Each buyer's real text clears that buyer's delivery flag and starts the offer to buy; without it the buyer walked up, said nothing and left, and the flag stayed set, so Escargo Express refused to come. Checked against the original ROM bytes at every corrected address. Upstream bug, so it affected every platform. RecompLauncher/store integration is unchanged. See [release notes](docs/RELEASE-1.0.44.md).

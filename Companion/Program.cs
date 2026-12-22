@@ -217,6 +217,7 @@ sealed partial class MainForm : Form {
   Check("Pause in the background","Pause the game and its audio while another window has focus; resume when you return.",settings.PauseUnfocused,v=>settings.PauseUnfocused=v);
   Check("Hide launcher while playing","Close this window when the game starts. F1 in the game still opens these settings; the launcher exits with the game.",settings.CloseLauncherOnPlay,v=>settings.CloseLauncherOnPlay=v);
   Check("Disable homesickness","Keep Ness focused without periodic homesickness rolls.",settings.NoHomesickness,v=>settings.NoHomesickness=v);
+  Check("Disable Redux sprint stamina","Redux only: running never tires the party. Sprint speed still applies.",settings.NoReduxStamina,v=>settings.NoReduxStamina=v);
   Check("Disable Dad's reminder calls","Suppress unsolicited playtime reminders; phone saving stays available.",settings.NoDadCalls,v=>settings.NoDadCalls=v);
   Choice("Experience rewards","Future battles only. High values speed testing and change battle balance.",Enumerable.Range(1,16).Select(i=>i==1?"Original rewards":$"{i}× experience").ToArray(),settings.Exp-1,i=>settings.Exp=i+1);
   Choice("Battle money","Multiply future battle ATM deposits; shop prices and quest gifts stay unchanged.",Enumerable.Range(1,16).Select(i=>i==1?"Original rewards":$"{i}× money").ToArray(),settings.Money-1,i=>settings.Money=i+1);

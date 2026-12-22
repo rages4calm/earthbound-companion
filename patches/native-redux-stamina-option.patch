@@ -1,0 +1,75 @@
+diff --git a/src/game/maternalbound.c b/src/game/maternalbound.c
+index 884a2fa..e12b450 100644
+--- a/src/game/maternalbound.c
++++ b/src/game/maternalbound.c
+@@ -188,9 +188,15 @@ void maternalbound_stamina_tick(void) {
+     /* Source reads the high byte of ENTITY_SCRIPT_VAR7_TABLE (7E1003).
+      * Static/hidden/intangible party sprites must not spend stamina. */
+     bool moving=entity>=0 && entity<MAX_ENTITIES && !(entities.var[7][entity] & 0xFF00);
+-    maternalbound_stamina_update(&ow.redux_primary_timer, &ow.redux_secondary_timer,
+-                                (uint8_t)core.frame_counter, moving,
+-                                (core.pad1_held & PAD_Y) != 0);
++    /* PC option (issue #30): hold stamina at its rested values so running
++     * never tires the party. Running itself, its sprites and the sprint
++     * speed setting still work; only depletion and exhaustion are skipped. */
++    if (pc_options.no_redux_stamina)
++        maternalbound_stamina_reset();
++    else
++        maternalbound_stamina_update(&ow.redux_primary_timer, &ow.redux_secondary_timer,
++                                    (uint8_t)core.frame_counter, moving,
++                                    (core.pad1_held & PAD_Y) != 0);
+     if (maternalbound_running()) event_flag_set(65);
+     else event_flag_clear(65);
+ }
+diff --git a/src/game/position_buffer.c b/src/game/position_buffer.c
+index 3485609..137f9da 100644
+--- a/src/game/position_buffer.c
++++ b/src/game/position_buffer.c
+@@ -28,6 +28,7 @@
+ #include "entity/sprite.h"
+ #include "snes/ppu.h"
+ #include "core/memory.h"
++#include "platform/pc_options.h"
+ #include "include/constants.h"
+ #include "include/pad.h"
+ #include "game/audio.h"
+@@ -73,7 +74,14 @@ bool maternalbound_motion_selftest(void) {
+     ok &= ow.redux_primary_timer==191 && ow.redux_secondary_timer==143;
+     entities.var[7][ent]=0;maternalbound_stamina_tick();
+     ok &= ow.redux_primary_timer==62;
+-    fprintf(stderr,"Redux movement animation / run sprites / exhaustion / static stamina: %s\n",ok?"PASS":"FAIL");
++    /* no_redux_stamina: 2000 frames of running stay rested, and running
++     * remains available, even starting from an exhausted state. */
++    int saved_no_stamina=pc_options.no_redux_stamina;
++    pc_options.no_redux_stamina=1;ow.redux_secondary_timer=120;
++    for (unsigned i=0;i<2000;i++) maternalbound_stamina_tick();
++    ok &= ow.redux_primary_timer==191 && ow.redux_secondary_timer==143 && maternalbound_running();
++    pc_options.no_redux_stamina=saved_no_stamina;maternalbound_stamina_reset();
++    fprintf(stderr,"Redux movement animation / run sprites / exhaustion / static stamina / stamina off: %s\n",ok?"PASS":"FAIL");
+     return ok;
+ }
+ 
+diff --git a/src/platform/pc_options.c b/src/platform/pc_options.c
+index d755021..d113041 100644
+--- a/src/platform/pc_options.c
++++ b/src/platform/pc_options.c
+@@ -77,6 +77,7 @@ bool pc_options_load(const char *path) {
+                                          {"ra_dump_set", &pc_options.ra_dump_set, 0, 1},
+                                          {"no_homesickness", &pc_options.no_homesickness, 0, 1},
+                                          {"no_dad_calls", &pc_options.no_dad_calls, 0, 1},
++                                         {"no_redux_stamina", &pc_options.no_redux_stamina, 0, 1},
+                                          {"exp_multiplier", &pc_options.exp_multiplier, 1, 16},
+                                          {"money_multiplier", &pc_options.money_multiplier, 1, 16},
+                                          {"fast_forward_multiplier", &pc_options.fast_forward_multiplier, 2, 16},
+diff --git a/src/platform/pc_options.h b/src/platform/pc_options.h
+index 8e7c9d5..2f2bcbf 100644
+--- a/src/platform/pc_options.h
++++ b/src/platform/pc_options.h
+@@ -32,6 +32,7 @@ typedef struct {
+     int width, height, fullscreen, integer_scale, filter, companion;
+     _Atomic int volume, music_volume;
+     int instant_text, no_homesickness, no_dad_calls;
++    int no_redux_stamina; /* Redux: running never tires the party. */
+     int exp_multiplier, money_multiplier, quick_slot, deadzone, fast_forward_multiplier;
+     int achievement_sound;
+     int keys[PC_ACTIONS], buttons[PC_ACTIONS];
