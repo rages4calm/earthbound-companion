@@ -1,0 +1,34 @@
+diff --git a/src/game/display_text_cc.c b/src/game/display_text_cc.c
+index 8e96e12..b57b7bf 100644
+--- a/src/game/display_text_cc.c
++++ b/src/game/display_text_cc.c
+@@ -2525,6 +2525,13 @@ bool cc_1a_dispatch(ScriptReader *r, ModeState *out_init, GameMode *out_mode,
+             out_init->use_item.char_id = game_state.party_members[0];
+             out_init->use_item.item_id = (uint16_t)get_argument_memory();
+             out_init->use_item.from_key_items_pool = 1;
++            /* The Key Items menu has no character choice. If the leader can't
++             * use the item (only Poo can use the Tiny ruby), let the first
++             * party member who can do it. */
++            for (unsigned i = 0; i < game_state.player_controlled_party_count && i < 4 &&
++                 !check_item_usable_by(out_init->use_item.char_id, out_init->use_item.item_id); ++i)
++                if (check_item_usable_by(game_state.party_members[i], out_init->use_item.item_id))
++                    out_init->use_item.char_id = game_state.party_members[i];
+             *out_mode = GAME_MODE_USE_ITEM;
+             *out_resume = DT_RESUME_NONE;
+             return true;
+diff --git a/src/game/maternalbound.c b/src/game/maternalbound.c
+index 7bada97..9f1cb4d 100644
+--- a/src/game/maternalbound.c
++++ b/src/game/maternalbound.c
+@@ -273,6 +273,11 @@ void maternalbound_moonside_routine(uint32_t routine) {
+ /* Source: essential/cc_effects.ccs. The opening loop renders 0,3,...,39;
+  * the closing loop renders 39,36,...,3 and then disables HDMA. */
+ void maternalbound_letterbox_start(uint8_t routine) {
++    /* Some Redux scenes open bars that are already up, or close bars that
++     * were never opened. Restarting the effect made the bars vanish and slide
++     * in again, or flash at full height, so keep the current state instead. */
++    if (routine == 11 && ow.redux_letterbox_active && ow.redux_letterbox_direction != 2) return;
++    if (routine == 13 && (!ow.redux_letterbox_active || ow.redux_letterbox_direction == 2)) return;
+     ow.redux_letterbox_active = 1;
+     ow.redux_letterbox_direction = routine == 11 ? 1 : routine == 13 ? 2 : 0;
+     ow.redux_letterbox_top = routine == 11 ? 0 : routine == 13 ? 39 : 40;
