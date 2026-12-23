@@ -1,0 +1,62 @@
+{
+  "passed": true,
+  "windows": {
+    "tag": "v1.0.47",
+    "latest": true,
+    "buildRun": 51436990081,
+    "buildCommit": "0584e3d",
+    "nativeSHA256": "e2eb7316dfdf9400cdefb26c5c15d60f34bd6612d82b5898b717414e79a0282c",
+    "setupHelpers": "unchanged from 1.0.46",
+    "zipSHA256": "c163f6294e24155e5803a6bbff4a0d2a1ffa5be4dd7fb821e3f24852f365aced",
+    "packagedUpdaterPassed": [
+      "local",
+      "CI"
+    ]
+  },
+  "ports": {
+    "tag": "v0.5.0-ports-preview.54",
+    "prerelease": true,
+    "buildRun": 51436984331,
+    "buildCommit": "0584e3d",
+    "platforms": [
+      "linux-x64",
+      "android-arm64",
+      "android-x64"
+    ],
+    "note": "First Android attempt stopped on HTTP 429 from Maven while downloading Python; attempt 2 passed.",
+    "publisherRuns": [
+      51437042459,
+      51437047349
+    ],
+    "androidSigningCertificateUnchanged": true
+  },
+  "recompLauncherAssets": {
+    "release": "v1.0.47",
+    "linux": "new build",
+    "mac": "carried forward from 1.0.46 / preview.53, same digests"
+  },
+  "nativePatch": "40 native-redux-letterbox-ruby.patch",
+  "reduxPack": "unchanged from 1.0.46",
+  "gameplayChecks": {
+    "letterboxScenesOldVersusNew": 8,
+    "tinyRubyOnMuseumGuard": true,
+    "selfTests": [
+      "keyitems",
+      "redux-vm",
+      "savestate"
+    ],
+    "linuxAndroidRunOnRealDevices": false
+  },
+  "anonymousDownloads200": 7,
+  "ownerInstallationsUpdated": {
+    "count": 2,
+    "from": "1.0.46",
+    "to": "1.0.47",
+    "otherFilesUnchanged": [
+      303,
+      42
+    ],
+    "reduxGameDataUpdated": false
+  },
+  "fullCampaignVerified": false
+}
