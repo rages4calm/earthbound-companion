@@ -1,0 +1,200 @@
+diff --git a/src/entity/callroutine.c b/src/entity/callroutine.c
+index a933699b7e2ab267cabc3d81394fd48dc1a384b2..1eedc0c217c20feadfe64550030551b874119a51 100644
+--- a/src/entity/callroutine.c
++++ b/src/entity/callroutine.c
+@@ -134,6 +134,14 @@ static const uint8_t anim_seq_meta[][4] = {
+     {0x40, 0x00, 0x03, 0x08},  /* 5: zombies */
+     {0x20, 0x01, 0x02, 0x08},  /* 6: the_end (USA) */
+ };
++/* Newer Redux packs carry a larger The End drawing. Its pack is the one whose
++ * movement table has more than the original and first four custom entries. */
++static uint16_t anim_seq_tile_size(uint16_t id) {
++    if (id == 6 && maternalbound_enabled() &&
++        ASSET_SIZE(ASSET_EVENTS_EVENT_SCRIPT_POINTERS_BIN) > 899 * 3)
++        return 0x210;
++    return read_u16_le(anim_seq_meta[id]);
++}
+ 
+ 
+ /* PHOTOGRAPHER_CFG_TABLE: loaded from ending/photographer_cfg.bin.
+@@ -3102,7 +3110,7 @@ int16_t callroutine_dispatch(uint32_t rom_addr, int16_t entity_offset,
+          * [0 .. tile_size-1]: tile graphics
+          * [tile_size .. tile_size+7]: palette (BPP2PALETTE_SIZE = 8 bytes, 4 colors)
+          * [tile_size+8 ..]: frame tilemap data (1792 bytes per frame) */
+-        uint16_t lasf_tile_size = read_u16_le(anim_seq_meta[lasf_id]);
++        uint16_t lasf_tile_size = anim_seq_tile_size(lasf_id);
+ 
+         /* Upload tile graphics to VRAM::TEXT_LAYER_TILES */
+         if (lasf_tile_size > 0 && (uint32_t)lasf_tile_size <= lasf_dec_sz) {
+@@ -3144,7 +3152,7 @@ int16_t callroutine_dispatch(uint32_t rom_addr, int16_t entity_offset,
+         if (dasf_id == 0 || dasf_id > 6) return 0;
+ 
+         /* Tile data size from metadata table */
+-        uint16_t dasf_tile_size = read_u16_le(anim_seq_meta[dasf_id]);
++        uint16_t dasf_tile_size = anim_seq_tile_size(dasf_id);
+ 
+         /* Frame tilemap data offset: after tiles + palette (BPP2PALETTE_SIZE=8).
+          * Assembly multiplies frame by 1792 to get frame-specific tilemap. */
+diff --git a/src/entity/opcodes.c b/src/entity/opcodes.c
+index 5019bf02becdfbd02224e12120e3c91abbd9628e..4785dd5440856da7b2184780778cedf0cac9637c 100644
+--- a/src/entity/opcodes.c
++++ b/src/entity/opcodes.c
+@@ -1486,22 +1486,27 @@ bool maternalbound_movement_selftest(void) {
+         int bank;uint16_t offset;
+         if(!resolve_script_id((uint16_t)id,&bank,&offset)) return false;
+     }
+-    fprintf(stderr,"Redux movement pointers: all 898 nonzero entries resolve, PASS\n");
++    fprintf(stderr,"Redux movement pointers: all %u nonzero entries resolve, PASS\n",(unsigned)event_script_pointer_count-1);
+     /* Execute the actual compiled title completion writes, invisible
+      * controller callback and synchronous DMA wait, rather than test copies. */
+-    const uint32_t completion_sites[]={0xFC4FF0,0xFC503F};
+-    for(unsigned i=0;i<2;i++) {
++    unsigned completions=0;
++    /* The compiler moves these scripts with every Redux version: find the
++     * writes inside the custom scripts 895 and up instead of naming addresses. */
++    for(unsigned id=895;id<event_script_pointer_count;id++) for(unsigned step=0;step<96;step++) {
+         int bank;uint16_t at;
+-        if(!resolve_script_address(completion_sites[i],&bank,&at) ||
+-           script_bank_read_byte(bank,at)!=OP_WRITE_WORD_WRAM ||
+-           script_bank_read_word(bank,at+1)!=0x9641) return false;
++        if(!resolve_script_id((uint16_t)id,&bank,&at)) return false;
++        at+=(uint16_t)step;
++        if(script_bank_read_byte(bank,at)!=OP_WRITE_WORD_WRAM ||
++           script_bank_read_word(bank,at+1)!=0x9641) continue;
++        completions++;
+         scripts.pc_bank[0]=(uint8_t)bank;ert.actionscript_state=0;
+         uint16_t expected=script_bank_read_word(bank,at+3);
+         if(opcode_dispatch(OP_WRITE_WORD_WRAM,0,0,at+1)!=at+5 ||
+            ert.actionscript_state!=expected || !expected) return false;
+     }
++    if(!completions) return false;
+     int state_bank;uint16_t state_pc;
+-    if(!resolve_script_address(0xFC5099,&state_bank,&state_pc) ||
++    if(!resolve_script_id(896,&state_bank,&state_pc) || /* PostWarp_Letterbox */
+        script_bank_read_byte(state_bank,state_pc)!=OP_SET_DRAW_CALLBACK) return false;
+     scripts.pc_bank[0]=(uint8_t)state_bank;
+     entities.draw_callback[0]=CB_DRAW_ENTITY_SPRITE;
+diff --git a/src/game/battle.c b/src/game/battle.c
+index 004c5804589d6478e09c8c94acd68c2685ad5c46..9103318b65374fa8d034d6621f48fcaf15c9becf 100644
+--- a/src/game/battle.c
++++ b/src/game/battle.c
+@@ -4220,7 +4220,8 @@ bool maternalbound_enemy_ai_selftest(void) {
+         }
+     }
+     fprintf(stderr,"Redux enemy AI checks: %u scripts, %u turns, PASS\n",scripts,turns);
+-    return scripts == 190 && turns == scripts*256;
++    /* 190 scripted enemies, or none: newer Redux no longer uses enemy scripts. */
++    return (scripts == 190 || !scripts) && turns == scripts*256;
+ }
+ 
+ static bool btl_run_success(BattleRoutineState *st) {
+diff --git a/src/game/display_text_cc.c b/src/game/display_text_cc.c
+index 637391b5c85225fc64cd3285b2cc0ba798b8e371..8e96e12e230d994e77e0f81f06b10363053de0bc 100644
+--- a/src/game/display_text_cc.c
++++ b/src/game/display_text_cc.c
+@@ -2556,6 +2556,8 @@ bool cc_1a_dispatch(ScriptReader *r, ModeState *out_init, GameMode *out_mode,
+             }
+             break;
+         }
++        case 18: result = win.windows[0].font; break;
++        case 19: case 20: case 21: case 22: maternalbound_moonside_routine(routine); break;
+         default: FATAL("Redux: unknown native routine ID %u\n", (unsigned)routine);
+         }
+         if (!(ret_type & 0x80)) result &= 0xFFFF;
+diff --git a/src/game/maternalbound.c b/src/game/maternalbound.c
+index e12b4505dc930312d3a50f7e9b508f15d8540e4a..7bada97464a33b42180c361e758e5273ec162d6f 100644
+--- a/src/game/maternalbound.c
++++ b/src/game/maternalbound.c
+@@ -15,6 +15,7 @@
+ #include "entity/buffer_layout.h"
+ #include "game/game_state.h"
+ #include "game/window.h"
++#include "game/text.h"
+ #include "core/memory.h"
+ #include "core/mode_stack.h"
+ #include "include/pad.h"
+@@ -240,6 +241,35 @@ void maternalbound_palette_fade_start(bool inward, uint16_t colour, uint16_t mas
+     if (!duration) finalize_palette_fade();
+ }
+ 
++/* Source: data/data_53.ccs, Store_HP / Restore_HP / HP_Red_Box /
++ * Restore_HP_Box_Palette. The source keeps these in free RAM across the fight. */
++uint16_t maternalbound_moonside_backup[3];
++void maternalbound_moonside_routine(uint32_t routine) {
++    uint16_t *saved = maternalbound_moonside_backup;
++    switch (routine) {
++    case 19:
++        saved[0] = party_characters[0].current_hp_target;
++        saved[1] = party_characters[2].current_hp_target;
++        break;
++    case 20:
++        party_characters[0].current_hp_target = saved[0];
++        party_characters[2].current_hp_target = saved[1];
++        saved[0] = saved[1] = 0;
++        break;
++    case 21:
++        saved[2] = game_state.text_flavour;
++        text_load_flavour_palette(5); /* TEXT_WINDOW_RED_PALETTE */
++        ert.palette_upload_mode = PALETTE_UPLOAD_FULL;
++        break;
++    case 22:
++        if (saved[2]) game_state.text_flavour = (uint8_t)saved[2];
++        saved[2] = 0;
++        load_character_window_palette();
++        ert.palette_upload_mode = PALETTE_UPLOAD_FULL;
++        break;
++    }
++}
++
+ /* Source: essential/cc_effects.ccs. The opening loop renders 0,3,...,39;
+  * the closing loop renders 39,36,...,3 and then disables HDMA. */
+ void maternalbound_letterbox_start(uint8_t routine) {
+diff --git a/src/game/maternalbound.h b/src/game/maternalbound.h
+index 334f4c44026b8d1fbe380c9656022b554beb6bc5..b051a3c48b1d3caeae5198689317eb044eebe5be 100644
+--- a/src/game/maternalbound.h
++++ b/src/game/maternalbound.h
+@@ -16,6 +16,9 @@ uint32_t maternalbound_registers_equal(uint32_t result, uint32_t argument);
+ bool maternalbound_bind_dialogue(const uint8_t *blob, size_t size);
+ bool maternalbound_asset_selftest(const uint8_t *restore, size_t restore_size);
+ bool maternalbound_enabled(void);
++/* Jeff's Moonside fight: HP targets of Ness and Jeff, then the text flavour. */
++extern uint16_t maternalbound_moonside_backup[3];
++void maternalbound_moonside_routine(uint32_t routine);
+ uint32_t maternalbound_resolve_entry(uint32_t address);
+ /* Redirect only the pinned missing Carpainter No/no-badge cleanup tail. */
+ uint32_t maternalbound_carpainter_refusal_cleanup(uint32_t after_end_offset);
+diff --git a/src/game/overworld.c b/src/game/overworld.c
+index 08881cc73c29c4651464a3cf37b4814cb7cec9ad..9a6858d09c480f0344be8735a19648abfe37db19 100644
+--- a/src/game/overworld.c
++++ b/src/game/overworld.c
+@@ -1098,6 +1098,14 @@ void load_dad_phone(void) {
+     ow.dad_phone_queued = 1;
+ }
+ 
++/* Redux multichar_bike MakeTrailMembersIntangible / MakeTrailMembersTangible:
++ * hidden trailing members (slots 25..30) must not block the party's bicycle. */
++static void redux_set_trail_tangible(uint16_t enabled) {
++    if (!maternalbound_enabled()) return;
++    for (int slot = PARTY_LEADER_ENTITY_INDEX + 1; slot < 31; slot++)
++        entities.hitbox_enabled[ENT(slot)] = enabled;
++}
++
+ /* ---- GET_ON_BICYCLE (port of C03C5E) ----
+  *
+  * Port of asm/overworld/get_on_bicycle.asm.
+@@ -1141,6 +1149,7 @@ void get_on_bicycle(void) {
+     int16_t x = entities.abs_x[ENT(leader_slot)];
+     int16_t y = entities.abs_y[ENT(leader_slot)];
+     if(maternalbound_enabled()) hide_entity_sprites(0xFF);
++    redux_set_trail_tangible(0);
+     create_entity(maternalbound_enabled() && game_state.party_count > 1 ? 476+leader : OVERWORLD_SPRITE_NESS_BICYCLE, EVENT_SCRIPT_002,
+                   leader_slot, x, y);
+     /* Disable tick callback for bicycle entity */
+@@ -1222,6 +1231,7 @@ void dismount_bicycle_finish(void) {
+     ert.new_entity_var[1] = leader-1;
+     int16_t x = entities.abs_x[ENT(leader_slot)];
+     int16_t y = entities.abs_y[ENT(leader_slot)];
++    redux_set_trail_tangible(1);
+     create_entity(maternalbound_enabled() ? leader : OVERWORLD_SPRITE_NESS, EVENT_SCRIPT_002,
+                   leader_slot, x, y);
+ 

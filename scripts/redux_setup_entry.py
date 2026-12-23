@@ -29,7 +29,8 @@ def source_download_context():
 def download_source(archive):
     print(json.dumps({"stage":"download-source","status":"running"}),flush=True)
     request=urllib.request.Request(
-        f"https://codeload.github.com/ShadowOne333/MaternalBound-Redux/zip/{REDUX_REVISION}",
+        # Shadow's newest version plus our bug fixes, which are open upstream PRs.
+        f"https://codeload.github.com/rages4calm/MaternalBound-Redux/zip/{REDUX_REVISION}",
         headers={"User-Agent":"EarthBound-Companion-Redux-Setup"})
     with urllib.request.urlopen(request,timeout=60,context=source_download_context()) as response, archive.open("wb") as output:
         total=0

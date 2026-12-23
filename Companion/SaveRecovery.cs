@@ -15,6 +15,9 @@ static class SaveRecovery {
  internal static bool ValidQuick(byte[] bytes)=>bytes.Length>=20&&bytes.AsSpan(0,4).SequenceEqual("EBSD"u8)&&BinaryPrimitives.ReadUInt16LittleEndian(bytes.AsSpan(4))==ProgressionGuard.SaveStateVersion&&BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(16))==bytes.Length-20&&BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(12))==Crc(bytes.AsSpan(20));
  static bool Same(string a,string b)=>Path.GetFullPath(a).TrimEnd(Path.DirectorySeparatorChar).Equals(Path.GetFullPath(b).TrimEnd(Path.DirectorySeparatorChar),StringComparison.OrdinalIgnoreCase);
  static bool IsSave(string name)=>name=="earthbound.srm"||Regex.IsMatch(name,@"\Aquicksave_[1-5]\.bin\.[01]\z",RegexOptions.CultureInvariant);
+ // Phone saves hold story progress only, so an earlier reviewed Redux version's
+ // backup may restore them. Its quick saves stay with the pack they came from.
+ static bool EarlierRedux(SaveSnapshot saved,SaveSnapshot target)=>saved.AssetHash!=null&&target.SessionId=="content:"+target.AssetHash&&saved.SessionId=="content:"+saved.AssetHash&&ReduxStoryUpgrade.ReviewedPair(saved.AssetHash,target.AssetHash);
  internal static SaveSnapshot Snapshot(string session) {
   string id,assets;
   if(Same(session,Settings.BaseGame)){id="story";assets=Path.Combine(Settings.BaseGame,"assets.pak");}
@@ -49,7 +52,7 @@ static class SaveRecovery {
   if(!entries.TryGetValue("save-manifest.json",out var manifest)||manifest.Length>65_536)throw new InvalidDataException("This older backup lacks a verified save manifest. Keep it for manual recovery; use a new Companion backup for guided restore.");
   SaveSnapshot saved;
   using(var reader=new StreamReader(manifest.Open()))saved=JsonSerializer.Deserialize<SaveSnapshot>(reader.ReadToEnd())??throw new InvalidDataException("Missing backup manifest.");
-  if(saved.Version!=1||saved.Saves==null||saved.SessionId!=target.SessionId||saved.AssetHash!=target.AssetHash)throw new InvalidDataException("This backup belongs to another adventure or asset pack. Select its matching story/seed before restoring.");
+  if(saved.Version!=1||saved.Saves==null||((saved.SessionId!=target.SessionId||saved.AssetHash!=target.AssetHash)&&!(phoneOnly&&EarlierRedux(saved,target))))throw new InvalidDataException("This backup belongs to another adventure or asset pack. Select its matching story/seed before restoring.");
   var files=new Dictionary<string,byte[]>();
   foreach(var (name,hash) in saved.Saves) {
    if(!IsSave(name))throw new InvalidDataException("Invalid save name in backup manifest.");

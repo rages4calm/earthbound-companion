@@ -24,6 +24,13 @@ MOVEMENT_ADAPTERS = (
 )
 
 
+# Movement IDs 895 and up, in the order redux/movement_reloc.ccs lists them.
+CUSTOM_SCRIPTS = ("StarmanJr_Smoke", "PostWarp_Letterbox", "Leader_Decoy", "Rope_Camera_Pan",
+                  "Skywalker_Camera_Fix", "Camera_Pan_Up_64px", "Camera_Pan_Return", "Camera_Return_Jeff",
+                  "Paula_Decoy", "Jeff_Decoy", "Poo_Decoy", "Camera_Pan_Up_32px")
+SCRIPT_COUNT = 895 + len(CUSTOM_SCRIPTS)
+
+
 def convert_events(rom, bridge, assets):
     from ebtools.parsers.original_movement_banks import decode_original_movement_banks
     labels = {(x["module"], x["name"]): x["snesAddress"] for x in bridge["labels"]}
@@ -35,10 +42,10 @@ def convert_events(rom, bridge, assets):
     if int.from_bytes(rom[0x93D6:0x93D9],"little") != pointer+2:
         raise ConversionError("Movement pointer low/high loads disagree")
     source = snes_offset(pointer, len(rom))
-    # ID zero plus 894 original and four custom scripts. Verify every custom
+    # ID zero plus 894 original scripts and the custom ones. Verify every custom
     # pointer against the compiler's exported labels instead of assuming order.
-    table = bytearray(rom[source:source+899*3])
-    for index, name in enumerate(("StarmanJr_Smoke", "PostWarp_Letterbox", "Jeff_Dup", "Rope_Camera_Pan"), 895):
+    table = bytearray(rom[source:source+SCRIPT_COUNT*3])
+    for index, name in enumerate(CUSTOM_SCRIPTS, 895):
         value = int.from_bytes(table[index*3:index*3+3], "little")
         if value != labels[("cutscenes", name)]:
             raise ConversionError(f"Movement pointer {index} differs from the pinned Redux source")
@@ -107,7 +114,7 @@ def convert_events(rom, bridge, assets):
                 raise ConversionError("Moldyman movement body differs from its typed native call layout")
         regions.append((start>>16,start&0xFFFF,content))
         included_modules.append({"name":name,"snesAddress":start,"bytes":size,"sha256":module["compiled_sha256"]})
-    for index in range(1,899):
+    for index in range(1,SCRIPT_COUNT):
         pointer=int.from_bytes(table[index*3:index*3+3],"little")
         if not any((bank<<16)+base<=pointer<(bank<<16)+base+len(data) for bank,base,data in regions):
             raise ConversionError(f"Movement script {index} points outside the included native regions: {pointer:06X}")
@@ -140,8 +147,8 @@ def convert_events(rom, bridge, assets):
                     "US/events/bank_c3_scripts_combined.bin":bytes(container),
                     "US/intro/title_screen_scripts.bin":bytes(rom[0x42172:0x42172+2048])}
     assets.update(replacements)
-    return {"assets":list(replacements),"movementScriptPointers":899,"customScriptIds":[895,896,897,898],
-            "resolvedNonzeroMovementPointers":898,
+    return {"assets":list(replacements),"movementScriptPointers":SCRIPT_COUNT,"customScriptIds":list(range(895,SCRIPT_COUNT)),
+            "resolvedNonzeroMovementPointers":SCRIPT_COUNT-1,
             "regions":[{"bank":bank,"base":base,"bytes":len(data)} for bank,base,data in regions],
             "titleMovementIds":list(range(788,799)),"nativeMovementAdapters":["instant-letterbox","title-glow-palette"],
             "verifiedMovementModules":included_modules,

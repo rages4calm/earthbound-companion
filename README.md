@@ -14,12 +14,12 @@ Companion includes a documented text/font translation-pack importer for Original
 
 | Platform | Latest release | Package to choose |
 |---|---|---|
-| Windows x64 | [Companion 1.0.45](https://github.com/rages4calm/earthbound-companion/releases/latest) | Windows ZIP — official release |
-| Linux x64 / SteamOS | [Platform preview.52](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.52) | `linux-x64` archive |
-| macOS Apple Silicon (ARM64) | [Platform preview.51](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.51) | `osx-arm64` archive |
-| macOS Intel (x64) | [Platform preview.51](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.51) | `osx-x64` archive |
-| Android ARM64 handhelds/phones/tablets | [Platform preview.52](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.52) | `android-arm64` APK — ROM setup on the device |
-| Android x64 | [Platform preview.52](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.52) | `android-x64` APK — emulator testing |
+| Windows x64 | [Companion 1.0.46](https://github.com/rages4calm/earthbound-companion/releases/latest) | Windows ZIP — official release |
+| Linux x64 / SteamOS | [Platform preview.53](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.53) | `linux-x64` archive |
+| macOS Apple Silicon (ARM64) | [Platform preview.53](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.53) | `osx-arm64` archive |
+| macOS Intel (x64) | [Platform preview.53](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.53) | `osx-x64` archive |
+| Android ARM64 handhelds/phones/tablets | [Platform preview.53](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.53) | `android-arm64` APK — ROM setup on the device |
+| Android x64 | [Platform preview.53](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.53) | `android-x64` APK — emulator testing |
 
 Linux, macOS and Android builds are **community previews**; full playthroughs and broader device testing are still pending. Linux requires glibc 2.38+, macOS requires 12+, and Android requires 8.0+. macOS previews are not notarized. [Platform setup, features and testing limits](docs/PORTABILITY.md).
 
@@ -43,13 +43,13 @@ Desktop and Android builds set up Original and Redux from your own clean USA ROM
 **Discord contact:** `chrono.trigger`
 
 > [!NOTE]
-> **Community platform previews:** Linux x64/SteamOS, macOS Apple Silicon/Intel and Android ARM64/x64 share the native game core, settings, Story Shuffle and achievements. [Linux preview.52](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.52) · [macOS preview.51](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.51) · [Android preview.52](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.52) · [setup and coverage](docs/PORTABILITY.md). Android handheld users can hide the touch overlay in **Controls → Show touch controls**. New-platform gameplay still needs community testing.
+> **Community platform previews:** Linux x64/SteamOS, macOS Apple Silicon/Intel and Android ARM64/x64 share the native game core, settings, Story Shuffle and achievements. [Linux preview.53](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.53) · [macOS preview.53](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.53) · [Android preview.53](https://github.com/rages4calm/earthbound-companion/releases/tag/v0.5.0-ports-preview.53) · [setup and coverage](docs/PORTABILITY.md). Android handheld users can hide the touch overlay in **Controls → Show touch controls**. New-platform gameplay still needs community testing.
 
 > [!NOTE]
-> **1.0.45 / platform preview.52.** New Gameplay option, **Disable Redux sprint stamina**: running in Redux never tires the party. Off by default; sprint speed still applies. On Windows, Linux and Android; Mac stays on preview.51 for now. [Release notes](docs/RELEASE-1.0.45.md) · [Scope and coverage](MAINTENANCE.md) · [Report a bug](https://github.com/rages4calm/earthbound-companion/issues/new?template=bug-report.yml).
+> **1.0.46 / platform preview.53.** MaternalBound Redux is updated to ShadowOne333's newest version, with its new cutscenes and fixes. Existing Redux players: open **Game Mode** and choose **Update Redux game data** (**Set up Redux from ROM** on Linux, Mac and Android); your phone saves are kept. All platforms, including Mac. [Release notes](docs/RELEASE-1.0.46.md) · [Scope and coverage](MAINTENANCE.md) · [Report a bug](https://github.com/rages4calm/earthbound-companion/issues/new?template=bug-report.yml).
 
 > [!NOTE]
-> **Windows 1.0.6 / platform preview.18 fix battle color blending and per-layer distortion in both editions, plus Redux death/retry cinematic bars and escalator running poses.** It supports Original EarthBound and Companion's pinned native MaternalBound Redux adaptation. The owner completed Redux through the credits, with equipment/stat boosts for final testing; community testers also report completing both editions. The Redux input remains `897d0083`, rather than automatically following newer upstream changes. Exhaustive campaign parity, full randomized progression and every combat/music combination remain unverified. [Redux version and coverage](MATERNALBOUND-NATIVE.md).
+> **Windows 1.0.6 / platform preview.18 fix battle color blending and per-layer distortion in both editions, plus Redux death/retry cinematic bars and escalator running poses.** It supports Original EarthBound and Companion's pinned native MaternalBound Redux adaptation. The owner completed Redux through the credits, with equipment/stat boosts for final testing; community testers also report completing both editions. Since 1.0.46 the Redux input is [ShadowOne333's December 2026 version](https://github.com/ShadowOne333/MaternalBound-Redux/tree/ee106660) plus [Companion's own fixes](https://github.com/rages4calm/MaternalBound-Redux/tree/dec29f4e1bce1e44f8e0756cf65bec1b8d5c1814); it does not follow newer upstream changes automatically. Exhaustive campaign parity, full randomized progression and every combat/music combination remain unverified. [Redux version and coverage](MATERNALBOUND-NATIVE.md).
 
 Android preview.19 replaces the arrow grid with a sliding eight-way thumbstick and a cleaner touch overlay. Hold Run or an action with another finger; controller users can still hide everything in **Controls → Show touch controls**.
 

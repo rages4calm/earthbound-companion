@@ -62,6 +62,11 @@ ROUTINE_ADAPTERS = (
     (15, "run_stamina_mechanic.stamina_reset", 0, "reset_stamina", 0),
     (16, "reset_routine.Reset", 0, "reset_game", 0),
     (17, "goods_menu_equip.ASM_Unequip", 0, "unequip_goods", 2),
+    (18, "ShopSys.Saturn_Font_Check", 0, "window_font", 0),
+    (19, "data_53.Store_HP", 0, "store_hp_targets", 0),
+    (20, "data_53.Restore_HP", 0, "restore_hp_targets", 0),
+    (21, "data_53.HP_Red_Box", 0, "hp_red_palette", 0),
+    (22, "data_53.Restore_HP_Box_Palette", 0, "restore_window_flavour", 0),
 )
 
 

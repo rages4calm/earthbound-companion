@@ -31,7 +31,9 @@ static class ProgressionGuard {
    policies.Add(policy);
   }
   var hashes=policies.SelectMany(p=>p.BaseHashes).ToArray();
-  if(policies.Select(p=>p.ContentId).Distinct(StringComparer.Ordinal).Count()!=policies.Count||hashes.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=hashes.Length)throw new InvalidDataException("Duplicate progression profile identity or asset hash.");
+  // One edition may have several audited versions, each with its own protected
+  // sets, so seeds made on an earlier version still validate unchanged.
+  if(hashes.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=hashes.Length)throw new InvalidDataException("Duplicate progression profile identity or asset hash.");
   return policies.ToArray();
  }
  internal static ProgressionPolicy CheckBase(byte[] original) {

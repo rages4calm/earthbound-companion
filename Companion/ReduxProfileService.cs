@@ -9,6 +9,30 @@ static class ReduxProfileService {
  internal static string Pack=>Path.Combine(DirectoryPath,"assets.pak");
  internal static bool Ready=>File.Exists(Pack)&&File.Exists(Path.Combine(DirectoryPath,"profile.json"));
  internal static bool UpdateNeeded=>Ready&&!ReduxStoryUpgrade.IsCurrent(StoryShuffle.HashFile(Pack));
+ // Seeds and translations stay bound to the exact pack they were made from.
+ // Updating keeps that pack in the -backup- folder, so find it there by hash.
+ internal static string? BasePack(string hash){
+  hash=hash.ToLowerInvariant();
+  if(hash.Length!=64||!hash.All(Uri.IsHexDigit))return null;
+  if(File.Exists(Pack)&&StoryShuffle.HashFile(Pack)==hash)return Pack;
+  string parent=Path.GetDirectoryName(DirectoryPath)!;
+  if(Directory.Exists(parent))foreach(string folder in Directory.EnumerateDirectories(parent,ContentId+"-backup-"+hash[..8]+"-*")){
+   string pack=Path.Combine(folder,"assets.pak");if(!File.Exists(pack))continue;
+   ReduxStoryUpgrade.Physical(pack);if(StoryShuffle.HashFile(pack)==hash)return pack;
+  }
+  return null;
+ }
+ // Swap in a verified new profile folder. Saves are copied first and the old
+ // profile is only renamed, so every step leaves the previous story intact.
+ internal static int InstallUpdate(string staged){
+  byte[] previous=File.ReadAllBytes(Pack),next=File.ReadAllBytes(Path.Combine(staged,"assets.pak"));
+  string previousHash=ReduxStoryUpgrade.Validate(previous,next);
+  int imported=ReduxStoryUpgrade.CopyStorySaves(Settings.Root,previousHash,StoryShuffle.Hash(next),false);
+  string backup=DirectoryPath+"-backup-"+previousHash[..8]+"-"+Guid.NewGuid().ToString("N");
+  Directory.Move(DirectoryPath,backup);
+  try{Directory.Move(staged,DirectoryPath);}catch{Directory.Move(backup,DirectoryPath);throw;}
+  return imported;
+ }
  internal static void Select(Settings settings){
   var policy=ProgressionGuard.CheckBase(File.ReadAllBytes(Pack));
   using var profile=JsonDocument.Parse(File.ReadAllText(Path.Combine(DirectoryPath,"profile.json")));
@@ -61,13 +85,9 @@ static class ReduxProfileService {
    throw new InvalidDataException("The generated Redux profile differs from the reviewed current pack. Diagnostics were preserved.");
   int imported=0;
   if(upgrade){
-   ReduxStoryUpgrade.Validate(previousPack!,newPack);
    if(!File.ReadAllBytes(Pack).SequenceEqual(previousPack!)||!File.ReadAllBytes(Path.Combine(DirectoryPath,"profile.json")).SequenceEqual(previousMetadata!))throw new IOException("The existing profile changed while the update was building. Nothing was replaced.");
-   imported=ReduxStoryUpgrade.CopyStorySaves(Settings.Root,previousHash!,builtHash,false);
-   string backup=DirectoryPath+"-backup-"+previousHash![..8]+"-"+Guid.NewGuid().ToString("N");
-   Directory.Move(DirectoryPath,backup);
-   try{Directory.Move(outputDirectory,DirectoryPath);}catch{Directory.Move(backup,DirectoryPath);throw;}
-   progress?.Report(new("Redux",$"Redux graphics updated; {imported} story save files copied unchanged. The old profile and seeds remain available with their original data."));
+   imported=InstallUpdate(outputDirectory);
+   progress?.Report(new("Redux",$"Redux updated; {imported} story save files copied unchanged. The old profile, seeds and translations keep their original data."));
   } else progress?.Report(new("Redux","MaternalBound Redux profile ready."));
  }
  internal static void Test(string pack,string scratch){

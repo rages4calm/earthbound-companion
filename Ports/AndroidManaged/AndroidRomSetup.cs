@@ -6,7 +6,8 @@ namespace EarthBoundCompanion.Android;
 internal static class AndroidRomSetup {
  internal static async Task Install(string rom,bool redux,IProgress<string> progress){
   string target=redux?ReduxProfileService.DirectoryPath:Path.Combine(Settings.BaseGame,"assets.pak");
-  if(redux&&Directory.Exists(target)){
+  bool update=redux&&ReduxProfileService.UpdateNeeded&&ReduxStoryUpgrade.CanUpgrade(StoryShuffle.HashFile(ReduxProfileService.Pack));
+  if(redux&&Directory.Exists(target)&&!update){
    if(!ReduxProfileService.Ready||ReduxProfileService.UpdateNeeded)throw new IOException("An existing Redux profile was preserved. Import a current pack in a separate data folder to replace another version.");
    progress.Report("Redux is already set up.");return;
   }
@@ -38,7 +39,7 @@ internal static class AndroidRomSetup {
      if(ProgressionGuard.CheckBase(await File.ReadAllBytesAsync(original)).ContentId!="earthbound-usa")throw new InvalidDataException("Existing Original data was preserved; it is outside the supported versions.");
      File.Delete(builtOriginal);
     }else{Directory.CreateDirectory(Settings.BaseGame);File.Move(builtOriginal,original);}
-    Directory.CreateDirectory(Path.GetDirectoryName(target)!);Directory.Move(output,target);
+    if(update)ReduxProfileService.InstallUpdate(output);else{Directory.CreateDirectory(Path.GetDirectoryName(target)!);Directory.Move(output,target);}
    }else{
     if(policy.ContentId!="earthbound-usa")throw new InvalidDataException("Generated data isn't the supported Original version.");
     Directory.CreateDirectory(Settings.BaseGame);

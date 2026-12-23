@@ -24,7 +24,7 @@ static class TranslationPacks {
   return m;
  }
  static bool Hash(string? value)=>value?.Length==64&&value.All(Uri.IsHexDigit);
- static string BasePath(Manifest m)=>m.Edition=="earthbound-usa"?Path.Combine(Settings.BaseGame,"assets.pak"):ReduxProfileService.Pack;
+ static string BasePath(Manifest m)=>m.Edition=="earthbound-usa"?Path.Combine(Settings.BaseGame,"assets.pak"):ReduxProfileService.BasePack(m.BaseSha256)??ReduxProfileService.Pack;
  internal static byte[] Apply(Manifest m,byte[] source){
   if(!StoryShuffle.Hash(source).Equals(m.BaseSha256,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("This translation needs a different base pack. Ask its author for a version matching your installed edition.");
   if(ProgressionGuard.CheckBase(source).ContentId!=m.Edition)throw new InvalidDataException("Translation edition does not match its base.");

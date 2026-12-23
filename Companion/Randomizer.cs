@@ -65,6 +65,13 @@ static class StoryShuffle {
   return Hash(Encoding.UTF8.GetBytes(identity));
  }
  static string ActiveBasePack()=>Settings.Load().Pak;
+ // A Redux seed made before an update keeps using the pack it was made from,
+ // but only while Redux is the selected edition.
+ internal static string BasePackFor(string baseHash) {
+  string active=ActiveBasePack();
+  if(!File.Exists(active)||HashFile(active).Equals(baseHash,StringComparison.OrdinalIgnoreCase)||!Path.GetFullPath(active).Equals(Path.GetFullPath(ReduxProfileService.Pack),OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal))return active;
+  return ReduxProfileService.BasePack(baseHash)??active;
+ }
  public static IReadOnlyList<SeedRecord> List() {
   if(!Directory.Exists(Library))return [];
   var result=new List<SeedRecord>();
@@ -88,7 +95,7 @@ static class StoryShuffle {
   var fresh=Read(seed.Folder);
   if(fresh.Id!=seed.Id||fresh.PackHash!=seed.PackHash||HashFile(seed.Pak)!=seed.PackHash)
    throw new InvalidDataException("This seed's data changed or is incomplete. Restore its original assets before playing.");
-  var original=File.ReadAllBytes(ActiveBasePack());var policy=ProgressionGuard.CheckBase(original);
+  var original=File.ReadAllBytes(BasePackFor(fresh.BaseHash));var policy=ProgressionGuard.CheckBase(original);
   if(Hash(original)!=fresh.BaseHash)throw new InvalidDataException("This seed's original asset pack no longer matches the installation.");
   if(policy.ContentId!=fresh.ContentId)throw new InvalidDataException("This seed belongs to "+fresh.ContentName+", but a different game-data profile is selected.");
   if(fresh.Version>=4)StoryShuffleV4.Validate(original,File.ReadAllBytes(seed.Pak),fresh.Options);
@@ -98,7 +105,7 @@ static class StoryShuffle {
   if(version is not (3 or Version))throw new InvalidDataException("This generator supports version 3 and 4 recipes.");
   if(version==3)options=options with {EnemyEncounters=false};
   seed=CleanSeed(seed);options.Validate();
-  byte[] original=File.ReadAllBytes(ActiveBasePack());var policy=ProgressionGuard.CheckBase(original);
+  byte[] original=File.ReadAllBytes(expectedBaseHash==null?ActiveBasePack():BasePackFor(expectedBaseHash));var policy=ProgressionGuard.CheckBase(original);
   string baseHash=Hash(original);
   if(expectedBaseHash!=null&&baseHash!=expectedBaseHash)throw new InvalidDataException("This recipe uses a different original asset pack; it cannot reproduce the same game here.");
   string id=Identity(seed,options,baseHash,policy.ContentId,version),folder=Path.Combine(Library,id);

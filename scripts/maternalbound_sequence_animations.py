@@ -9,7 +9,7 @@ def convert_sequence_animations(rom,assets):
     pointer=asm_pointer(rom,0x47AB0);at=snes_offset(pointer,len(rom));table=rom[at:at+56]
     if len(table)!=56 or any(table[:8]):
         raise ConversionError('Unreviewed animation sequence table')
-    source_metadata=((0x1C10,6,3),(0x5A0,7,16),(0x390,8,8),(0xAA0,2,16),(0x40,3,8),(0x120,2,8))
+    source_metadata=((0x1C10,6,3),(0x5A0,7,16),(0x390,8,8),(0xAA0,2,16),(0x40,3,8),(0x210,2,8))
     reviewed=[];teleport=None
     for i,(wanted_tiles,wanted_frames,wanted_delay)in enumerate(source_metadata,1):
         record=table[i*8:(i+1)*8];addr=int.from_bytes(record[:4],'little')
@@ -26,6 +26,7 @@ def convert_sequence_animations(rom,assets):
         reviewed.append(dict(id=i,sourcePointer=addr,tileBytes=tiles,frames=frames,delay=delay,
                              decodedBytes=len(raw),maximumArrangementTile=max_tile))
         if i==3:teleport=raw
+        if i==6:the_end=raw
     key='graphics/animations/starman_jr_teleport.anim.lzhal'
     if key not in assets or len(bytes(decompress(assets[key])))!=0x3C0+8+8*1792:
         raise ConversionError('Native teleport donor layout changed')
@@ -36,8 +37,13 @@ def convert_sequence_animations(rom,assets):
     if len(normalized)>0x5000:
         raise ConversionError('Normalized teleport animation exceeds native buffer')
     assets[key]=bytes(compress(normalized))
-    return dict(assets=[key],sourceTablePointer=pointer,reviewedSourceRecords=reviewed,
+    # The native loader knows the larger Redux tile count (anim_seq_tile_size).
+    end_key='US/graphics/animations/the_end.anim.lzhal'
+    if end_key not in assets:
+        raise ConversionError('Native The End animation is missing')
+    assets[end_key]=bytes(compress(the_end))
+    return dict(assets=[key,end_key],sourceTablePointer=pointer,reviewedSourceRecords=reviewed,
                 sourceTeleportTileBytes=0x390,nativeTeleportTileBytes=0x3C0,zeroPaddingBytes=0x30,
                 paddingUnreferenced=True,sourceFrames=8,sourceDelay=8,
-                retainedOtherSequences=5,
+                retainedOtherSequences=4,
                 boundary='Other retained sequences require separate source-image/runtime evidence; assignment counts are not conversion parity')

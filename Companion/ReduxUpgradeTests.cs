@@ -51,8 +51,49 @@ static class ReduxUpgradeTests {
    Require(Path.GetFileName(Path.GetDirectoryName(Settings.Game))==newHash,"New profile selects its actual save namespace");
    File.WriteAllText(Path.Combine(ReduxProfileService.DirectoryPath,"profile.json"),JsonSerializer.Serialize(new{contentId=ReduxProfileService.ContentId,assetPackSha256=oldHash}));
    Refused(()=>ReduxProfileService.Select(settings),"Mismatched metadata refused even for a compatible legacy hash");
+   if(ReduxStoryUpgrade.IsCurrent(newHash))KeptContent(oldPack,newPack,phone,checkpoint,Path.Combine(scratch,"kept"),Require,Refused);
    Require(inputHashes.All(x=>StoryShuffle.HashFile(x.Key)==x.Value),"All supplied pack and owner save inputs unchanged");
    File.WriteAllText(Path.Combine(scratch,"results.json"),JsonSerializer.Serialize(new{Passed=true,OldPackSha256=oldHash,NewPackSha256=newHash,ActualCheckpointSha256=StoryShuffle.Hash(checkpoint),PhoneSha256=StoryShuffle.Hash(phone),Checks=checks,FullPlaythroughVerified=false,Limits=new[]{"Actual launcher import logic on private copies; no natural full story or randomized playthrough claim.","Native cold-load/movement verification is performed separately on the copied checkpoint."}},Settings.JsonOptions));
   } finally {Settings.OverrideRoot=priorOverride;Settings.SessionDirectory=priorSession;}
+ }
+ // The whole in-place update: saves move forward while seeds, translations and
+ // backups made on the earlier version keep working.
+ static void KeptContent(byte[] oldPack,byte[] newPack,byte[] phone,byte[] checkpoint,string root,Action<bool,string> require,Action<Action,string> refused) {
+  Settings.OverrideRoot=root;Settings.SessionDirectory=null;
+  string oldHash=StoryShuffle.Hash(oldPack),newHash=StoryShuffle.Hash(newPack);
+  void Profile(string folder,byte[] pack){Directory.CreateDirectory(folder);File.WriteAllBytes(Path.Combine(folder,"assets.pak"),pack);File.WriteAllText(Path.Combine(folder,"profile.json"),JsonSerializer.Serialize(new{contentId=ReduxProfileService.ContentId,assetPackSha256=StoryShuffle.Hash(pack)}));}
+  Directory.CreateDirectory(Settings.BaseGame);Profile(ReduxProfileService.DirectoryPath,oldPack);
+  require(ReduxProfileService.UpdateNeeded,"Earlier Redux version is offered the update");
+  var settings=new Settings();ReduxProfileService.Select(settings);string oldGame=Settings.Game;
+  require(ReduxProfileService.AllowDevelopmentLaunch(settings),"Earlier version stays playable before updating");
+  Directory.CreateDirectory(Path.Combine(oldGame,"saves"));File.WriteAllBytes(Path.Combine(oldGame,"saves","earthbound.srm"),phone);File.WriteAllBytes(Path.Combine(oldGame,"saves","quicksave_1.bin.0"),checkpoint);
+  string backup=Settings.Backup(true,oldGame);
+  var seed=StoryShuffle.Generate("before update",new());File.WriteAllBytes(Path.Combine(seed.Session,"saves","earthbound.srm"),phone);
+  string recipe=Path.Combine(root,"before.ebseed.json");File.Copy(Path.Combine(seed.Folder,"recipe.ebseed.json"),recipe);
+  int asset=JsonSerializer.Deserialize<Dictionary<string,int>>(typeof(TranslationPacks).Assembly.GetManifestResourceStream(typeof(TranslationPacks).Assembly.GetManifestResourceNames().Single(x=>x.EndsWith("translation-assets.json")))!)!.Values.First();
+  int start=44+BitConverter.ToInt32(oldPack,8)*8+(int)BitConverter.ToUInt32(oldPack,44+asset*8);var changed=(byte[])oldPack.Clone();changed[start]^=1;
+  string translation=Path.Combine(root,"before.ebtranslation.json");
+  File.WriteAllText(translation,JsonSerializer.Serialize(new TranslationPacks.Manifest(1,"Test","xx",ReduxProfileService.ContentId,oldHash,StoryShuffle.Hash(changed),[new(asset,0,StoryShuffle.Hash([oldPack[start]]),[changed[start]])])));
+  TranslationPacks.Import(translation,settings);string translated=settings.AssetPack;ReduxProfileService.Select(settings);
+  var before=Directory.GetFiles(Path.Combine(root,"UserData"),"*",SearchOption.AllDirectories).Where(f=>f.StartsWith(Path.GetDirectoryName(oldGame)!)||f.StartsWith(seed.Folder)).ToDictionary(f=>f,StoryShuffle.HashFile);
+
+  string staged=Path.Combine(root,"Profiles",".staged");Profile(staged,newPack);
+  ReduxStoryUpgrade.CopyStorySaves(root,oldHash,newHash,false); // interrupted right after the save copy
+  require(ReduxProfileService.InstallUpdate(staged)==2,"Interrupted update resumes and reports both saves");
+  ReduxProfileService.Select(settings);
+  require(!ReduxProfileService.UpdateNeeded&&Path.GetFileName(Path.GetDirectoryName(Settings.Game))==newHash,"Updated version is selected with its own save folder");
+  require(File.ReadAllBytes(Path.Combine(Settings.Game,"saves","earthbound.srm")).SequenceEqual(phone)&&File.ReadAllBytes(Path.Combine(Settings.Game,"saves","quicksave_1.bin.0")).SequenceEqual(checkpoint),"Both saves arrive byte for byte");
+  require(before.All(f=>StoryShuffle.HashFile(f.Key)==f.Value),"Earlier story and seed files are untouched by the update");
+  require(ReduxProfileService.BasePack(oldHash)!=null&&ReduxProfileService.BasePack(new string('0',64))==null,"Earlier pack is kept and found only by its exact hash");
+  var listed=StoryShuffle.List().Single();StoryShuffle.Verify(listed);require(listed.Id==seed.Id,"Seed made before the update still verifies");
+  var r=StoryShuffle.ImportRecipe(recipe);require(StoryShuffle.Generate(r.Seed,r.Options,r.BaseHash,r.Version).Id==seed.Id,"Earlier recipe reproduces the same seed");
+  var next=StoryShuffle.Generate("after update",new());StoryShuffle.Verify(next);require(next.BaseHash==newHash,"New seeds use the updated version");
+  TranslationPacks.Import(translation,settings);require(settings.AssetPack==translated&&ReduxProfileService.AllowDevelopmentLaunch(settings),"Translation made before the update still opens");
+  ReduxProfileService.Select(settings);
+  refused(()=>SaveRecovery.Restore(backup,Settings.Game,false),"Earlier quick saves in a backup are refused");
+  File.WriteAllBytes(Path.Combine(Settings.Game,"saves","earthbound.srm"),new byte[8192]);
+  require(SaveRecovery.Restore(backup,Settings.Game,true).Files==1&&File.ReadAllBytes(Path.Combine(Settings.Game,"saves","earthbound.srm")).SequenceEqual(phone),"Phone save restores from an earlier version's backup");
+  settings.AssetPack="";settings.ReduxDevelopmentEnabled=false;settings.Save();
+  refused(()=>StoryShuffle.Verify(listed),"Redux seed is refused while Original is selected");
  }
 }

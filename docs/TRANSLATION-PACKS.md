@@ -78,6 +78,9 @@ python scripts/translation_pack.py create --base assets.pak --translated spanish
 ```
 
 For Redux use `--edition maternalbound-redux-897d0083` and its exact base pack.
+That edition name did not change with the 1.0.46 Redux update, but the base pack did:
+a pack made for the earlier Redux keeps working with the earlier data, which the
+update keeps, and must be rebuilt to use the new story text.
 Keep your private inputs/outputs outside the public checkout, substituting their
 paths in these commands. The tool refuses to overwrite an existing output.
 `Source` must match the encoded

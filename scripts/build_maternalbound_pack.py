@@ -282,13 +282,18 @@ def build(args):
     assets["dialogue/dialogue.bin"] = bytes(dialogue)
     tables, table_pointers = convert_game_tables(doc,rom,assets,relocation,bridge,native)
     ai_labels = [x for x in bridge["labels"] if x["module"] == "enemy_ai" and x["name"] == "EnemyAiTable"]
-    if len(ai_labels) != 1:
-        raise ConversionError("Missing enemy AI table export")
-    ai_source = ai_labels[0]["snesAddress"]-0xC00000
+    # Newer Redux no longer imports redux/enemy_ai.ccs. An all-zero table keeps
+    # the native format and gives every enemy its ordinary battle behavior.
+    if len(ai_labels) > 1:
+        raise ConversionError("Ambiguous enemy AI table export")
+    ai_source = ai_labels[0]["snesAddress"]-0xC00000 if ai_labels else None
     enemy_count = len(assets["data/enemy_configuration_table.bin"])//94
     ai_table = bytearray(struct.pack("<8sI", b"MRDXAI01", enemy_count))
     ai_scripts = 0
     for enemy in range(enemy_count):
+        if ai_source is None:
+            ai_table.extend(bytes(4))
+            continue
         at = ai_source+enemy*4
         if at < 0 or at+4 > len(rom):
             raise ConversionError("Truncated enemy AI table")

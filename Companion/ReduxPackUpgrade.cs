@@ -12,11 +12,14 @@ static class ReduxStoryUpgrade {
  internal const string BattleGraphicsHash="3ed273eaedad5131a13dc07b6916377130857929854886b139b30a723482f8b9";
  internal const string LegacyCurrentHash="d9a772d10aff68bdf93c077cda640d42b835884d6834bb18bf0d43c3800f57bb";
  internal const string CurrentHash="4b5f1c5ac76e4bdcce2dc66a2e8ef95b659e561d3cadebefa66efb85c0be5236";
- // Native dev.31 repairs the two known old cast tables at runtime. Existing
- // installations keep their content identity and saves; fresh setup is fixed.
- internal static bool IsCurrent(string hash)=>hash==CurrentHash||hash==LegacyCurrentHash;
- internal static bool CanUpgrade(string hash)=>hash==NamesBeforeHash||hash==GraphicsBeforeHash||hash==BattleGraphicsHash||hash==LegacyCurrentHash;
- static bool ReviewedPair(string oldHash,string newHash)=>
+ // The 2026-12 Redux source update (fork commit dec29f4e, Shadow's ee106660 plus fixes).
+ internal const string StoryUpdateHash="c4d872cd0bc61899e7e4714a75703065c6af905975184f1b1f01f4a506180575";
+ // Both 897d0083 packs hold the same story; dev.31 repairs the older cast table.
+ static bool Is897d(string hash)=>hash==CurrentHash||hash==LegacyCurrentHash;
+ internal static bool IsCurrent(string hash)=>hash==StoryUpdateHash;
+ internal static bool CanUpgrade(string hash)=>hash==NamesBeforeHash||hash==GraphicsBeforeHash||hash==BattleGraphicsHash||Is897d(hash);
+ internal static bool ReviewedPair(string oldHash,string newHash)=>
+  (Is897d(newHash)&&CanUpgrade(oldHash)&&oldHash!=newHash&&oldHash!=CurrentHash)||
   (CanUpgrade(oldHash)&&IsCurrent(newHash)&&oldHash!=newHash)||
   ((oldHash==NamesBeforeHash||oldHash==GraphicsBeforeHash)&&newHash==BattleGraphicsHash)||
   (oldHash==NamesBeforeHash&&newHash==GraphicsBeforeHash);
@@ -34,7 +37,8 @@ static class ReduxStoryUpgrade {
  internal static string Validate(byte[] oldPack,byte[] newPack) {
   StoryShuffle.ValidatePack(oldPack);StoryShuffle.ValidatePack(newPack);
   string oldHash=StoryShuffle.Hash(oldPack),newHash=StoryShuffle.Hash(newPack);
-  bool names=oldHash==NamesBeforeHash,presentation=IsCurrent(newHash)&&oldHash!=LegacyCurrentHash;
+  bool story=IsCurrent(newHash);
+  bool names=oldHash==NamesBeforeHash,presentation=Is897d(newHash)&&oldHash!=LegacyCurrentHash;
   bool graphics=(presentation||newHash==BattleGraphicsHash)&&oldHash!=BattleGraphicsHash;
   bool castFix=newHash==CurrentHash;
   if(!ReviewedPair(oldHash,newHash))
@@ -48,6 +52,7 @@ static class ReduxStoryUpgrade {
   }
   for(int i=0;i<count;i++) {
    if(Asset(oldPack,i).SequenceEqual(Asset(newPack,i)))continue;
+   if(story){changed++;continue;} // both packs are pinned by SHA-256
    // IDs 478..580 are the 103 battle_bgs/graphics entries in the pinned
    // registry; IDs 682/683/688/689 are palettes 101/102/107/108 whose
    // relocated consumers changed depth. ID 122 is the reviewed PSI names.
@@ -60,6 +65,7 @@ static class ReduxStoryUpgrade {
    } else if(!(graphics&&((i>=478&&i<=580)||i is 682 or 683 or 688 or 689))&&!(names&&i==122)&&!(presentation&&(i is 55 or 56 or 71 or 159 or 1047 or 1051 or 1053 or 1055 or 1059 or 1081 or 1083 or 1086 or 1087 or 1088 or 1090 or 1091 or 1092 or 1094 or 1095 or 1096 or 1098 or 1099 or 1100 or 1102 or 1103 or 1104 or 1105 or 1106 or 1107 or 1108 or 1109 or 1110 or 1111 or 1112 or 1119||(i>=1168&&i<=1173))))throw new InvalidDataException("A non-art story asset changed during the update.");
    changed++;
   }
+  if(story){if(changed==0)throw new InvalidDataException("The Redux update contains no changes.");return oldHash;}
   if(changed!=(graphics?107:0)+(names?1:0)+(presentation?41:0)+(castFix?1:0))throw new InvalidDataException("The update differs from the reviewed asset changes.");
   return oldHash;
  }
@@ -72,6 +78,13 @@ static class ReduxStoryUpgrade {
   byte[] oldPack=File.ReadAllBytes(previousPack),newPack=File.ReadAllBytes(ReduxProfileService.Pack);
   string oldHash=Validate(oldPack,newPack);
   return CopyStorySaves(previousRoot,oldHash,StoryShuffle.Hash(newPack),true);
+ }
+ static bool AlreadyCopied(string receipt,string target,string oldHash,string newHash,Dictionary<string,byte[]> files) {
+  if(!File.Exists(receipt)||!Directory.Exists(target))return false;
+  using var data=JsonDocument.Parse(File.ReadAllText(receipt));
+  return data.RootElement.GetProperty("PreviousContentHash").GetString()==oldHash&&data.RootElement.GetProperty("CurrentContentHash").GetString()==newHash&&
+   Directory.EnumerateFileSystemEntries(target).Count()==files.Count&&
+   files.All(f=>File.Exists(Path.Combine(target,f.Key))&&File.ReadAllBytes(Path.Combine(target,f.Key)).SequenceEqual(f.Value));
  }
  internal static int CopyStorySaves(string previousRoot,string oldHash,string newHash,bool required) {
   if(!ReviewedPair(oldHash,newHash))throw new InvalidDataException("Unreviewed story-save upgrade.");
@@ -90,6 +103,9 @@ static class ReduxStoryUpgrade {
   if(files.Count==0){if(required)throw new InvalidDataException("No supported Redux story saves were found in that installation.");return 0;}
   string game=Path.Combine(Settings.User,"ContentProfiles",newHash,"Game"),target=Path.Combine(game,"saves"),receipt=Path.Combine(game,"redux-story-import.json");
   Physical(game);Physical(target);Physical(receipt);
+  // An update interrupted after this copy may run again: accept only its own
+  // finished, still-identical copy, and never overwrite anything else.
+  if(!required&&AlreadyCopied(receipt,target,oldHash,newHash,files))return files.Count;
   if((Directory.Exists(target)&&Directory.EnumerateFileSystemEntries(target).Any())||File.Exists(receipt))
    throw new IOException("The updated story already has saves or an import receipt. Use a fresh destination so nothing is overwritten.");
   Directory.CreateDirectory(target);var created=new List<string>();

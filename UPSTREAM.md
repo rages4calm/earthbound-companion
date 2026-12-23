@@ -15,7 +15,7 @@ The engine has not been replaced with an independent implementation. CMake links
 
 The October 4 read-only review verifies the GitHub fork chain: Sean Staggs's repository is a fork of BrianPugh/earthbound, which is a fork of Herringway/ebsrc. The local build origin and HEAD match the pin above. Of 197 tracked C/H files under `src/` and `port/` at that pin, 136 are unchanged and 61 are modified by Companion. Modified files also retain upstream code. These counts exclude new Companion files, generated assets and vendor submodule contents; they are evidence of continued dependency, not an authorship percentage.
 
-MaternalBound Redux is a separate input, pinned at [`897d00833f4a08a0a92f106abf631629a6a6a041`](https://github.com/ShadowOne333/MaternalBound-Redux/tree/897d00833f4a08a0a92f106abf631629a6a6a041). The local compiler/converters build its data and the native patch adapts its gameplay changes. New conversion tools do not supersede the C game engine.
+MaternalBound Redux is a separate input, pinned since 1.0.46 at [`dec29f4e1bce1e44f8e0756cf65bec1b8d5c1814`](https://github.com/rages4calm/MaternalBound-Redux/tree/dec29f4e1bce1e44f8e0756cf65bec1b8d5c1814): ShadowOne333's [`ee106660`](https://github.com/ShadowOne333/MaternalBound-Redux/tree/ee106660) plus four fixes offered upstream as pull requests 30, 31, 32 and 34. Setup downloads that commit from the fork and checks its SHA-256. Earlier releases used `897d00833f4a08a0a92f106abf631629a6a6a041`. The local compiler/converters build its data and the native patch adapts its gameplay changes. New conversion tools do not supersede the C game engine.
 
 ## License review and visibility
 

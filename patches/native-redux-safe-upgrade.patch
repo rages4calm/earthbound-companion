@@ -1,0 +1,507 @@
+diff --git a/port/unix/main.c b/port/unix/main.c
+index 9b557c594d5a1c045d85eaecd255194ff5401f8c..ad06aa171343904ec85b63a6e3dd806c68333586 100644
+--- a/port/unix/main.c
++++ b/port/unix/main.c
+@@ -34,6 +34,7 @@
+ #include "platform/platform.h"
+ #include "embedded_helper.h"
+ #include "game_main.h"
++#include "intro/file_select.h"
+ #include "game/audio.h"
+ #include "platform/pc_options.h"
+ #include "platform/qa_observer.h"
+@@ -422,6 +423,8 @@ int main(int argc, char *argv[]) {
+     bool savestate_selftest = false;
+     bool inspect_shuffle = false;
+     int pc_capture_frame=-1;
++    bool scene_without_window=false, scene_keep_input=false;
++    int pc_load_frame=-1; /* --load-state-at N: request F7 during play (development checks) */
+ #ifdef EB_QA_OBSERVER
+     const char *pc_observation_path=NULL;
+ #endif
+@@ -508,6 +511,8 @@ int main(int argc, char *argv[]) {
+             platform_headless = true;
+         } else if (strcmp(argv[i], "--capture-state") == 0 && i + 1 < argc) {
+             pc_capture_frame=atoi(argv[++i]);
++        } else if (strcmp(argv[i], "--load-state-at") == 0 && i + 1 < argc) {
++            pc_load_frame=atoi(argv[++i]);
+ #ifdef EB_QA_OBSERVER
+         } else if (strcmp(argv[i], "--qa-observation") == 0 && i + 1 < argc) {
+             pc_observation_path=argv[++i];
+@@ -635,6 +640,10 @@ int main(int argc, char *argv[]) {
+             unsigned long value=strtoul(argv[++i],&end,0);
+             if(!end || *end || !value || value>0xFFFFFFu) return 1;
+             redux_dialogue_fixture=(uint32_t)value;
++        } else if (strcmp(argv[i], "--scene-without-window") == 0) {
++            scene_without_window = true;
++        } else if (strcmp(argv[i], "--scene-keep-input") == 0) {
++            scene_keep_input = true;
+         } else if (strcmp(argv[i], "--allow-redux-development") == 0) {
+             redux_development = true;
+         } else if (strcmp(argv[i], "--selftest-joinlevel") == 0) {
+@@ -1552,13 +1561,26 @@ int main(int argc, char *argv[]) {
+         if(save_slot_fixture>2 || !load_game(save_slot_fixture)) {
+             fprintf(stderr,"Save slot fixture %d could not be loaded.\n",save_slot_fixture);return 1;
+         }
+-        window_system_init();
++        window_system_init();file_select_set_hp_meter_speed();
+         init_used_bg2_tile_map();text_setup_bg3();text_upload_font_tiles();text_load_window_gfx();
+         initialize_overworld_state();
+         load_map_at_position(game_state.leader_x_coord,game_state.leader_y_coord);
+         set_leader_position_and_load_party(game_state.leader_x_coord,game_state.leader_y_coord,0);
+         enable_character_movement(0xFF);
+         g_mode_stack.state[0].overworld.phase=OWP_RENDER;ppu.inidisp=15;
++        if(redux_dialogue_fixture) {
++            /* Run one script from this save, at this place. */
++            ModeState scene={0};
++            if(!scene_without_window) create_window(WINDOW_TEXT_STANDARD);
++            if(!dt_make_child_init(&scene,redux_dialogue_fixture)) {
++                fprintf(stderr,"Redux dialogue fixture has no native mapping: %06X\n",redux_dialogue_fixture);return 1;
++            }
++            /* Sit under the same clean-up a real talk uses (HP snap, windows, fade). */
++            ModeState talk={0};talk.quick_checktalk.phase=QCT_FADE;
++            disable_all_entities();
++            mode_push(GAME_MODE_QUICK_CHECKTALK,&talk);
++            mode_push(GAME_MODE_DISPLAY_TEXT,&scene);
++        }
+         fprintf(stderr,"Save slot fixture %d at %u,%u\n",save_slot_fixture,(unsigned)game_state.leader_x_coord,(unsigned)game_state.leader_y_coord);
+     }
+     if(stairs_fixture_x>=0 && !load_state_at_boot) {
+@@ -1619,7 +1641,7 @@ int main(int argc, char *argv[]) {
+         fprintf(stderr,"Winters monkey fixture %d prepared\n",winters_monkey_fixture);
+     }
+ 
+-    if((redux_battle_fixture>=0 || redux_ending_fixture>=0 || redux_dialogue_fixture || redux_world_fixture) && !load_state_at_boot) {
++    if((redux_battle_fixture>=0 || redux_ending_fixture>=0 || redux_dialogue_fixture || redux_world_fixture) && save_slot_fixture<0 && !load_state_at_boot) {
+         if(!maternalbound_enabled() || !redux_development) {
+             fprintf(stderr,"Battle fixture requires an isolated Redux development pack.\n");
+             return 1;
+@@ -1782,6 +1804,7 @@ int main(int argc, char *argv[]) {
+ 
+     bool stairs_seen = game_state.walking_style == WALKING_STYLE_STAIRS;
+     for (int frame_num = 0; !platform_input_quit_requested(); frame_num++) {
++        if(frame_num==pc_load_frame) host_request_load();
+         if(frame_num==pc_capture_frame) {
+             if (redux_ending_fixture>=0) {
+                 fprintf(stderr,"Redux ending snapshot: state=%u bg3=%u\n",ert.actionscript_state,ppu.bg_vofs[2]);
+@@ -1792,6 +1815,7 @@ int main(int argc, char *argv[]) {
+                 for (unsigned i=0;i<MAX_SCRIPTS;i++) if (scripts.pc_bank[i]!=0xFF && scripts.pc[i])
+                     fprintf(stderr," ending script=%u pc=%02X:%04X sleep=%d value=%d\n",i,scripts.pc_bank[i],scripts.pc[i],scripts.sleep_frames[i],scripts.tempvar[i]);
+             }
++            fprintf(stderr,"PC replay letterbox: active=%u top=%u flavour=%u\n",(unsigned)ow.redux_letterbox_active,(unsigned)ow.redux_letterbox_top,(unsigned)game_state.text_flavour);
+             fprintf(stderr,"PC replay display: brightness=%02X palette=%04X,%04X,%04X fade=%u/%d\n",ppu.inidisp,ppu.cgram[0],ppu.cgram[112],ppu.cgram[128],fade_state.fading,fade_state.step);
+             fprintf(stderr,"PC replay BG: mode=%u main=%u sub=%u map=%u tiles=%u scroll=%u,%u windows=%u/%u\n",ppu.bgmode,ppu.tm,ppu.ts,ppu.bg_sc[0],ppu.bg_nba[0],ppu.bg_hofs[0],ppu.bg_vofs[0],ppu.window_hdma_active,ppu.tm_hdma_active);
+             fprintf(stderr,"PC replay checkpoint: party=%u position=%u,%u level=%u HP=%u\n",game_state.party_count,game_state.leader_x_coord,game_state.leader_y_coord,party_characters[0].level,party_characters[0].current_hp_target);
+@@ -1848,8 +1872,10 @@ int main(int argc, char *argv[]) {
+             }
+             host_request_capture();
+         }
+-        if (dump_frame >= 0 && frame_num == dump_frame)
++        if (dump_frame >= 0 && frame_num == dump_frame) {
+             platform_video_request_screenshot("screenshot.bmp");
++            pc_force_draw=true;
++        }
+         if (dump_every > 0 && frame_num > 0 && frame_num % dump_every == 0) {
+             char review[64];
+             snprintf(review, sizeof(review), "screenshots/review-%06d.bmp", frame_num);
+@@ -1906,7 +1932,15 @@ int main(int argc, char *argv[]) {
+                 break;
+             }
+         }
+-        if(redux_dialogue_fixture && g_mode_stack.depth<=1) {
++        if(redux_dialogue_fixture && save_slot_fixture>=0) {
++            /* Real-place scene: let closing effects finish, then report what is left on. */
++            static int ended=-1;
++            if(ended<0 && g_mode_stack.depth<=1) { ended=frame_num;pc_input_script_stop=!scene_keep_input; }
++            if(ended>=0 && frame_num-ended==90)
++                fprintf(stderr,"Redux scene %06X ended: frame=%d letterbox=%u brightness=%u fading=%u at=%u,%u\n",redux_dialogue_fixture,ended,
++                    (unsigned)ow.redux_letterbox_active,(unsigned)ppu.inidisp,(unsigned)fade_state.fading,game_state.leader_x_coord,game_state.leader_y_coord);
++            if(ended>=0 && frame_num-ended>=90 && pc_capture_frame<frame_num) break;
++        } else if(redux_dialogue_fixture && g_mode_stack.depth<=1) {
+             fprintf(stderr,"Redux dialogue fixture %06X completed in %d frames, PASS\n",redux_dialogue_fixture,frame_num+1);
+             fprintf(stderr,"Redux dialogue result: cash=%u weapon=%u inventory=",(unsigned)game_state.money_carried,party_characters[0].equipment[0]);
+             for(unsigned slot=0;slot<ITEM_INVENTORY_SIZE;slot++) fprintf(stderr,"%s%u",slot?",":"",party_characters[0].items[slot]);
+diff --git a/port/unix/platform/sdl2_input.c b/port/unix/platform/sdl2_input.c
+index 13d4f15c42a8c3c0bb73264e732d184660b39220..ebf0d8a649d09337b47bdd259284d419a67d7286 100644
+--- a/port/unix/platform/sdl2_input.c
++++ b/port/unix/platform/sdl2_input.c
+@@ -334,7 +334,7 @@ void platform_input_poll(void) {
+             replay_current = replay_pad;
+             next_replay();
+         }
+-        pad = (uint16_t)replay_current;
++        pad = pc_input_script_stop ? 0 : (uint16_t)replay_current;
+         poll_frame++;
+     }
+ }
+diff --git a/src/core/state_dump.c b/src/core/state_dump.c
+index 8e85d7874374e76e5a9795b332b8eab32e797870..46de071718aa3660962bd1a71eb7ebaf199a7379 100644
+--- a/src/core/state_dump.c
++++ b/src/core/state_dump.c
+@@ -35,6 +35,7 @@
+ #include "snes/ppu.h"
+ #include "entity/entity.h"
+ #include "data/event_script_data.h"
++#include "data/assets.h"
+ #include "include/constants.h"
+ #include "entity/sprite.h"
+ #include "game/battle_bg.h"
+@@ -154,6 +155,8 @@ enum {
+     SECTION_REDUX_NAME_EXTRA     = 0x002D,
+     SECTION_REDUX_FOOD_EXTRA     = 0x002E,
+     SECTION_REDUX_BATTLE_SPRITES = 0x002F,
++    SECTION_REDUX_MOONSIDE       = 0x0030, /* optional: absent in older states */
++    SECTION_CONTENT_ID           = 0x0031, /* optional: which event scripts the state uses */
+     SECTION_TERMINATOR       = 0xFFFF,
+ };
+ 
+@@ -234,7 +237,9 @@ typedef struct {
+     void (*unpack)(const void *scratch); /* NULL for direct sections */
+ } StateSection;
+ 
+-#define MAX_SECTIONS 48
++/* Must exceed the highest optional section id: every ADD below writes one entry. */
++#define MAX_SECTIONS 64
++_Static_assert(MAX_SECTIONS > SECTION_CONTENT_ID, "raise MAX_SECTIONS with new sections");
+ 
+ /* Populate `t` with every serialized section in write order; return the count.
+  * AUDIO is conditional, so the count is computed here rather than fixed. */
+@@ -249,6 +254,22 @@ static ItemTransformSaveState  s_item_xform_ss;
+ static BattleBgSaveState       s_battle_bg_ss;
+ static FrameCallbackSaveState  s_frame_cb_ss;
+ 
++/* Identity of the loaded event scripts and dialogue; 0 when they are not loaded.
++ * Cached: the assets never change while the game runs. */
++static uint32_t state_content_id;
++static uint32_t crc32_step(uint32_t crc, const void *buf, size_t len);
++static uint32_t current_content_id(void) {
++    if (!event_script_pointer_table || !event_script_pointer_count) return 0;
++    static uint32_t id;
++    if (!id) {
++        id = crc32_step(0xFFFFFFFFu, event_script_pointer_table,
++                        (size_t)event_script_pointer_count * 3);
++        id = crc32_step(id, ASSET_DATA(ASSET_DIALOGUE_DIALOGUE_BIN),
++                        ASSET_SIZE(ASSET_DIALOGUE_DIALOGUE_BIN));
++    }
++    return id;
++}
++
+ static int build_section_table(StateSection *t) {
+     int n = 0;
+ #define ADD(id_, ptr_, size_)                                  \
+@@ -271,6 +292,7 @@ static int build_section_table(StateSection *t) {
+     } while (0)
+ 
+     ADD(SECTION_CORE,             &core,                sizeof(core));
++    ADD(SECTION_CONTENT_ID,       &state_content_id,    sizeof(state_content_id));
+     ADD(SECTION_GAME_STATE,       &game_state,          sizeof(game_state));
+     ADD(SECTION_PARTY_CHARACTERS, party_characters,     sizeof(party_characters));
+     ADD(SECTION_EVENT_FLAGS,      event_flags,          sizeof(event_flags));
+@@ -279,6 +301,7 @@ static int build_section_table(StateSection *t) {
+     ADD(SECTION_REDUX_NAME_EXTRA, maternalbound_name_extra, sizeof(maternalbound_name_extra));
+     ADD(SECTION_REDUX_FOOD_EXTRA, maternalbound_food_extra, sizeof(maternalbound_food_extra));
+     ADD(SECTION_REDUX_BATTLE_SPRITES, &maternalbound_battle_sprites, sizeof(maternalbound_battle_sprites));
++    ADD(SECTION_REDUX_MOONSIDE,   maternalbound_moonside_backup, sizeof(maternalbound_moonside_backup));
+     ADD(SECTION_OVERWORLD,        &ow,                  sizeof(ow));
+     ADD(SECTION_BATTLE,           &bt,                  sizeof(bt));
+     ADD(SECTION_DISPLAY_TEXT,     &dt,                  sizeof(dt));
+@@ -568,6 +591,7 @@ static bool write_slot_table(int slot, uint32_t seq, const StateSection *table,
+ static bool write_slot(int slot, uint32_t seq) {
+     StateSection table[MAX_SECTIONS];
+     int n = build_section_table(table);
++    state_content_id = current_content_id(); /* stamp only what is being written */
+     return write_slot_table(slot, seq, table, n);
+ }
+ 
+@@ -940,7 +964,8 @@ static bool validate_slot_stream(int slot, uint32_t plen,
+             return false;
+     }
+     for (int i = 0; i < n; i++) {
+-        if (!(seen[i / 32] & (1u << (i % 32))) && table[i].id != SECTION_AUDIO) {
++        if (!(seen[i / 32] & (1u << (i % 32))) && table[i].id != SECTION_AUDIO &&
++            table[i].id != SECTION_REDUX_MOONSIDE && table[i].id != SECTION_CONTENT_ID) {
+             LOG_WARN("savestate: section 0x%04X is missing\n", (unsigned)table[i].id);
+             return false;
+         }
+@@ -951,6 +976,7 @@ static bool validate_slot_stream(int slot, uint32_t plen,
+ /* Validate a slot's CRC, then apply its sections to the live globals. Validation
+  * happens BEFORE any write to live state, so a torn/corrupt slot is rejected with
+  * the running game untouched. */
++static StateContent slot_content(int slot);
+ static bool read_slot(int slot) {
+     uint32_t crc, plen;
+     if (!read_slot_header(slot, NULL, &crc, &plen))
+@@ -961,6 +987,8 @@ static bool read_slot(int slot) {
+     StateSection table[MAX_SECTIONS];
+     int n = build_section_table(table);
+     if (!validate_slot_stream(slot, plen, table, n)) return false;
++    /* Checked per slot: the fallback generation may predate a Redux update. */
++    if (slot_content(slot) == STATE_CONTENT_OTHER) return false;
+ 
+     /* Decompress each tagged section straight into its live global. Unknown ids (or a
+      * known id whose size doesn't match this build) are skipped, forward-compatibility,
+@@ -969,6 +997,8 @@ static bool read_slot(int slot) {
+     DecompCtx r;
+     if (!decomp_init(&r, slot, plen))
+         return false;
++    /* Optional section: older states lack it and must not keep a stale backup. */
++    memset(maternalbound_moonside_backup, 0, sizeof(maternalbound_moonside_backup));
+     for (;;) {
+         uint16_t id;
+         if (!decomp_read(&r, &id, 2))
+@@ -1083,7 +1113,113 @@ bool state_dump_save_slots(void) {
+     return ok;
+ }
+ 
++static int newest_slot(void) {
++    uint32_t s0 = 0, s1 = 0;
++    bool h0 = peek_slot(0, &s0), h1 = peek_slot(1, &s1);
++    return h0 && (!h1 || s0 >= s1) ? 0 : h1 ? 1 : -1;
++}
++
++/* Redux 897d0083 and earlier builds had 899 scripts and no content section. */
++#define REDUX_UNTAGGED_SCRIPT_COUNT 899
++StateContent state_dump_newest_content(void) { return slot_content(newest_slot()); }
++
++static StateContent slot_content(int slot) {
++    uint32_t plen;
++    if (slot < 0 || !read_slot_header(slot, NULL, NULL, &plen)) return STATE_CONTENT_NONE;
++    if (!maternalbound_enabled()) return STATE_CONTENT_SAME;
++    DecompCtx r;
++    if (!decomp_init(&r, slot, plen)) return STATE_CONTENT_NONE;
++    for (;;) {
++        uint16_t id; uint32_t size;
++        if (!decomp_read(&r, &id, 2)) return STATE_CONTENT_NONE;
++        if (id == SECTION_TERMINATOR) break;
++        if (!decomp_read(&r, &size, 4)) return STATE_CONTENT_NONE;
++        if (id == SECTION_CONTENT_ID && size == 4) {
++            uint32_t saved;
++            if (!decomp_read(&r, &saved, 4)) return STATE_CONTENT_NONE;
++            return saved == current_content_id() ? STATE_CONTENT_SAME : STATE_CONTENT_OTHER;
++        }
++        if (!decomp_skip(&r, size)) return STATE_CONTENT_NONE;
++    }
++    return event_script_pointer_count == REDUX_UNTAGGED_SCRIPT_COUNT
++        ? STATE_CONTENT_SAME : STATE_CONTENT_OTHER;
++}
++
++bool state_dump_load_progress(bool apply) {
++    static CoreState saved_core;
++    static GameState saved_game;
++    static uint8_t saved_party[sizeof(party_characters)], saved_flags[sizeof(event_flags)];
++    static uint8_t saved_pool[sizeof(key_items_pool)], saved_mask[sizeof(party_ever_joined_mask)];
++    static uint8_t saved_names[sizeof(maternalbound_name_extra)], saved_food[sizeof(maternalbound_food_extra)];
++    static uint8_t saved_slot[sizeof(current_save_slot)];
++    uint8_t modes[offsetof(ModeStack, state)] = {0};
++    uint8_t fading = 1;
++    const struct { uint16_t id; void *live, *copy; uint32_t size; } want[] = {
++        {SECTION_CORE, NULL, &saved_core, sizeof saved_core},
++        {SECTION_GAME_STATE, &game_state, &saved_game, sizeof saved_game},
++        {SECTION_PARTY_CHARACTERS, party_characters, saved_party, sizeof saved_party},
++        {SECTION_EVENT_FLAGS, event_flags, saved_flags, sizeof saved_flags},
++        {SECTION_KEY_ITEMS_POOL, key_items_pool, saved_pool, sizeof saved_pool},
++        {SECTION_PARTY_EVER_JOINED, &party_ever_joined_mask, saved_mask, sizeof saved_mask},
++        {SECTION_REDUX_NAME_EXTRA, maternalbound_name_extra, saved_names, sizeof saved_names},
++        {SECTION_REDUX_FOOD_EXTRA, maternalbound_food_extra, saved_food, sizeof saved_food},
++        {SECTION_CURRENT_SAVE_SLOT, &current_save_slot, saved_slot, sizeof saved_slot},
++    };
++    enum { WANTED = sizeof want / sizeof *want };
++    uint32_t found = 0, plen, crc;
++    int slot = newest_slot();
++    if (slot < 0 || !read_slot_header(slot, NULL, &crc, &plen)) return false;
++    StateSection table[MAX_SECTIONS];
++    int n = build_section_table(table);
++    if (!validate_slot_stream(slot, plen, table, n)) return false;
++    DecompCtx r;
++    if (!decomp_init(&r, slot, plen)) return false;
++    for (;;) {
++        uint16_t id; uint32_t size;
++        if (!decomp_read(&r, &id, 2)) return false;
++        if (id == SECTION_TERMINATOR) break;
++        if (!decomp_read(&r, &size, 4)) return false;
++        if (id == SECTION_MODE_STACK) {
++            if (!decomp_read(&r, modes, sizeof modes)) return false;
++            size -= (uint32_t)sizeof modes;
++        } else if (id == SECTION_FADE && size == sizeof(FadeState)) {
++            FadeState fade;
++            if (!decomp_read(&r, &fade, sizeof fade)) return false;
++            fading = fade.fading; size = 0;
++        } else for (unsigned i = 0; i < WANTED; i++) if (want[i].id == id && want[i].size == size) {
++            if (!decomp_read(&r, want[i].copy, size)) return false;
++            found |= 1u << i; size = 0; break;
++        }
++        if (!decomp_skip(&r, size)) return false;
++    }
++    if (found != (1u << WANTED) - 1) return false;
++    if (modes[offsetof(ModeStack, depth)] != 1 ||
++        modes[offsetof(ModeStack, mode)] != GAME_MODE_OVERWORLD || fading ||
++        saved_game.camera_mode || saved_game.auto_move_frames_left ||
++        saved_game.walking_style >= WALKING_STYLE_ESCALATOR ||
++        !saved_game.party_count || !saved_game.player_controlled_party_count) {
++        LOG_WARN("savestate: other game version, not taken while walking freely; refused\n");
++        return false;
++    }
++    if (!apply) return true;
++    for (unsigned i = 0; i < WANTED; i++)
++        if (want[i].live) memcpy(want[i].live, want[i].copy, want[i].size);
++    core.play_timer = saved_core.play_timer;
++    /* The map entry rebuilds the ordinary party; a bicycle entity is not restored. */
++    if (game_state.walking_style == WALKING_STYLE_BICYCLE) {
++        game_state.walking_style = WALKING_STYLE_NORMAL;
++        if (game_state.character_mode == CHARACTER_MODE_BICYCLE)
++            game_state.character_mode = CHARACTER_MODE_NORMAL;
++    }
++    memset(maternalbound_moonside_backup, 0, sizeof(maternalbound_moonside_backup));
++    repair_jeff_join_story_flag();
++    LOG_WARN("savestate: restored story progress from another game version\n");
++    return true;
++}
++
+ bool state_dump_load_slots(void) {
++    /* Never apply script positions from another Redux version. */
++    if (state_dump_newest_content() == STATE_CONTENT_OTHER) return false;
+     /* Order candidates by a cheap header-only peek; read_slot() does its own
+      * verify+apply, so we no longer CRC both slots up front. Newest-by-header is
+      * tried first; a torn newest fails read_slot()'s CRC pass and we fall back to
+diff --git a/src/core/state_dump.h b/src/core/state_dump.h
+index a80487123a36f2e20a5dd905e9b6130c30d6cad3..5dd8aad37cf07b66086cc83976465ce2498b580a 100644
+--- a/src/core/state_dump.h
++++ b/src/core/state_dump.h
+@@ -21,6 +21,17 @@
+ bool state_dump_save_slots(void);
+ bool state_dump_load_slots(void);
+ 
++/* A quick save embeds positions inside the running event scripts and dialogue,
++ * and those move with every MaternalBound Redux version. States from another
++ * version are therefore never applied whole. */
++typedef enum { STATE_CONTENT_NONE, STATE_CONTENT_SAME, STATE_CONTENT_OTHER } StateContent;
++StateContent state_dump_newest_content(void);
++/* Restore only story progress (party, items, flags, names, play time, position)
++ * from the newest slot. Refuses, without touching live state, unless the party was
++ * walking freely with no menu, text, battle, transition or scripted movement. The
++ * caller must rebuild the map and party afterwards. */
++bool state_dump_load_progress(bool apply); /* false: only check that it can be used */
++
+ /* save -> load -> save idempotency self-test on the current live state: returns
+  * true iff the loader reads back exactly what the writer wrote (byte-identical).
+  * Desktop-only diagnostic (the `--selftest-savestate` flag); always false on
+diff --git a/src/game_main.c b/src/game_main.c
+index 656a67e1a1749b549507d52fe3eb6a89998d3ee2..0388c1b5371379eb8f49ef962a97d2806a19f843 100644
+--- a/src/game_main.c
++++ b/src/game_main.c
+@@ -22,6 +22,7 @@
+ #include "game/fade.h"
+ #include "game/audio.h"
+ #include "intro/init_intro.h"
++#include "intro/file_select.h"
+ #include "game/overworld.h"
+ #include "game/ending.h"
+ #include "include/pad.h"
+@@ -587,6 +588,7 @@ void host_process_frame(void) {
+     if (capture_unwinding)
+         do_render = false;
+ 
++    if (pc_force_draw) { do_render = true; pc_force_draw = false; }
+     if (do_render) {
+         /* Render the PPU state via the platform's render path.
+          * Single-core platforms do begin/render/end sequentially.
+@@ -963,6 +965,31 @@ __attribute__((weak)) void platform_savestate_freeze_audio(bool freeze) {
+     (void)freeze;
+ }
+ 
++/* Continue from restored story progress through the ordinary boot tail, the same
++ * way FILE_SELECT_MENU's Continue does after load_game(). */
++static bool continue_from_other_version(void) {
++    if (!state_dump_load_progress(false)) return false; /* running game untouched */
++    memset(&g_mode_stack, 0, sizeof(g_mode_stack));
++    memset(&ow, 0, sizeof(ow));
++    memset(&bt, 0, sizeof(bt));
++    fade_state.fading = false;
++    game_init();
++    text_setup_bg3();
++    text_upload_font_tiles();
++    text_load_window_gfx();
++    window_system_init();
++    if (!state_dump_load_progress(true)) return false;
++    reset_queued_interactions();
++    reload_hotspots();
++    ow.respawn_x = game_state.leader_x_coord;
++    ow.respawn_y = game_state.leader_y_coord;
++    dt.text_speed_based_wait = game_state.text_speed == 3 ? 0 : (uint16_t)(game_state.text_speed * 30);
++    init_all_item_transformations();
++    file_select_set_hp_meter_speed();
++    g_mode_stack.state[0].overworld.phase = OWP_BOOT_AWAIT;
++    return true;
++}
++
+ /* Perform a pending save/load, if any. MUST be called only from the outermost host
+  * loop (the root boundary), never from a nested host_process_frame(). See game_main.h. */
+ void host_root_boundary(void) {
+@@ -995,6 +1022,16 @@ void host_root_boundary(void) {
+             g_capture_status = HOST_CAPTURE_FAILED;
+             LOG_WARN("savestate: failed to write slot\n");
+         }
++    } else if (state_dump_newest_content() == STATE_CONTENT_OTHER) {
++        /* Quick save from another Redux version: keep the story progress and
++         * enter the map afresh, as continuing a phone save there would. */
++        if (continue_from_other_version()) {
++            g_capture_status = HOST_CAPTURE_COMMITTED;
++            achievement_toast_post("QUICK SAVE UPDATED", "Your story progress was kept", false);
++        } else {
++            g_capture_status = HOST_CAPTURE_FAILED;
++            achievement_toast_post("OLDER QUICK SAVE", "Continue from your phone save", false);
++        }
+     } else { /* ROOT_ACTION_LOAD */
+         if (state_dump_load_slots()) {
+             /* The snapshot doesn't include the live SPC700/DSP, so restart the music
+diff --git a/src/intro/file_select.c b/src/intro/file_select.c
+index aa3a9fffb13038b58c9dcca27a7842ab9dcf91b5..d705237766a5325bf1cb75f28fe87eb361881a81 100644
+--- a/src/intro/file_select.c
++++ b/src/intro/file_select.c
+@@ -1947,6 +1947,8 @@ static void fm_set_hp_meter_speed(void) {
+     bt.hp_meter_speed = (int32_t)read_u32_le(hp_meter_speeds_data + idx * 4);
+ }
+ 
++void file_select_set_hp_meter_speed(void) { fm_set_hp_meter_speed(); }
++
+ /* Push GAME_MODE_SELECTION_MENU as a child after a *_build() has laid out the
+  * focus window. Sets the FM phase to read the result in on re-entry. Replicates
+  * selection_menu()'s early-exit (no focus window / empty menu → result 0 with no
+diff --git a/src/intro/file_select.h b/src/intro/file_select.h
+index 4451e317076a80938f9d58e28c56b97b513651ed..2f16bf8018b3e35b1328e50fc2c24b7307ccb9de 100644
+--- a/src/intro/file_select.h
++++ b/src/intro/file_select.h
+@@ -56,4 +56,7 @@ void text_input_prepare(ModeState *init, int name_target, int max_len,
+                         int naming_index, uint16_t name_display_window_id,
+                         int name_text_y, const uint8_t *existing_name);
+ 
++/* Battle HP-roll speed for the restored text speed (Continue finalization). */
++void file_select_set_hp_meter_speed(void);
++
+ #endif /* INTRO_FILE_SELECT_H */
+diff --git a/src/platform/pc_options.c b/src/platform/pc_options.c
+index d1130411fd8277a06a867305a4077615c2f95cb8..f98cea124a3ba25ae6c7bc97f90661aafa2f5f34 100644
+--- a/src/platform/pc_options.c
++++ b/src/platform/pc_options.c
+@@ -8,6 +8,8 @@ PcOptions pc_options;
+ _Atomic bool pc_paused;
+ const char *pc_config_path = "earthbound.ini";
+ const char *pc_input_script_path;
++bool pc_force_draw; /* tests: a screenshot is due on this frame */
++bool pc_input_script_stop; /* tests: ignore further scripted buttons */
+ void pc_options_defaults(void) {
+     memset(&pc_options, 0, sizeof(pc_options));
+     pc_options.width = 1920;
+diff --git a/src/platform/pc_options.h b/src/platform/pc_options.h
+index 2f2bcbfbb9151a76c670d5d6112cfdc94bf763fd..7f4791d7141a56947dba61882b94018531b7b406 100644
+--- a/src/platform/pc_options.h
++++ b/src/platform/pc_options.h
+@@ -48,6 +48,8 @@ extern PcOptions pc_options;
+ extern _Atomic bool pc_paused;
+ extern const char *pc_config_path;
+ extern const char *pc_input_script_path;
++extern bool pc_force_draw;
++extern bool pc_input_script_stop;
+ void pc_options_defaults(void);
+ bool pc_options_load(const char *path);
+ uint32_t pc_scale_reward(uint32_t amount, int multiplier);
