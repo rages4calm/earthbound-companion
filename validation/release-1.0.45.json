@@ -1,0 +1,56 @@
+{
+  "passed": true,
+  "windows": {
+    "tag": "v1.0.45",
+    "latest": true,
+    "buildRun": 51190186763,
+    "buildCommit": "1639952",
+    "nativeSHA256": "1cafdd2248252083273cc8c5d831fcd53c743d85c169e921102117da0bcb21b2",
+    "nativeSource": "dev tree build-shared with patch 37 native-redux-stamina-option.patch",
+    "zip": {
+      "sha256": "6b536fea11196c28fd84c4da4157f178b06ea8ba5f3d931cd5862e6274417401",
+      "recomplauncherManifestPresent": true
+    },
+    "packagedUpdater": {
+      "localRunsPassed": 1
+    }
+  },
+  "ports": {
+    "tag": "v0.5.0-ports-preview.52",
+    "prerelease": true,
+    "buildRun": 51198539850,
+    "buildCommit": "61c9f99",
+    "platforms": [
+      "linux-x64",
+      "android-arm64",
+      "android-x64"
+    ],
+    "note": "Whole run is marked failed because its Apple Silicon job failed; only the Linux and Android packages, whose own jobs passed, were used. Uploaded locally with server digest checks.",
+    "mac": "Not rebuilt. Mac stays on preview.51 at the owner's request after repeated GitHub Mac runner capacity cancellations (run 51190192253). A GetMac runner attempt failed a pip integrity check on hatchling metadata; nothing built there was published."
+  },
+  "recompLauncherAssets": {
+    "release": "v1.0.45",
+    "linux": "new build",
+    "mac": "carried forward unchanged from v1.0.44",
+    "serverDigestVerified": true,
+    "manifestUnchangedSince": "v1.0.43"
+  },
+  "change": "Optional no_redux_stamina setting (issue #30), off by default",
+  "gameplayChecks": {
+    "selftest2000FramesStaminaFull": true,
+    "originalTimingUnchanged": "945/521 frames",
+    "optionPlayedInRedux": false
+  },
+  "anonymousDownloads200": 7,
+  "ownerInstallationsUpdated": {
+    "count": 2,
+    "from": "1.0.44",
+    "to": "1.0.45",
+    "payloadFilesVerifiedEach": 56,
+    "nonPackageFilesUnchanged": [
+      303,
+      42
+    ]
+  },
+  "fullCampaignVerified": false
+}
