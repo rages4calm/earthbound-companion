@@ -1,0 +1,72 @@
+{
+  "passed": true,
+  "windows": {
+    "tag": "v1.0.46",
+    "latest": true,
+    "buildRun": 51290780066,
+    "buildCommit": "29d9f72",
+    "nativeSHA256": "82593aa5a847b7d1bd465ffa93edc3740dc33b2f00d987434ce9ab4858f82297",
+    "reduxSetupSHA256": "56415ad1be563af86fb6bb9d3e5423b8ba7afd8df60f6e38fca092e6a45e36cf",
+    "nativeSource": "dev tree build-shared with patches 38 native-redux-update.patch and 39 native-redux-safe-upgrade.patch",
+    "zip": {
+      "sha256": "cbb1d8c24568d93337aff47d35ead98eaed68b3a7f2e9b6bcc944fa3eba135f4",
+      "recomplauncherManifestPresent": true
+    },
+    "packagedUpdater": {
+      "localRunsPassed": 1
+    }
+  },
+  "ports": {
+    "tag": "v0.5.0-ports-preview.53",
+    "prerelease": true,
+    "buildRun": 51290518881,
+    "buildCommit": "29d9f72",
+    "platforms": [
+      "linux-x64",
+      "osx-x64",
+      "osx-arm64",
+      "android-arm64",
+      "android-x64"
+    ],
+    "note": "Apple Silicon was cancelled three times for lack of a free GitHub Mac and built on attempt 4. Nothing was built on GetMac.",
+    "publisherRuns": [
+      51307212260,
+      51307218207
+    ]
+  },
+  "recompLauncherAssets": {
+    "release": "v1.0.46",
+    "linux": "new build",
+    "mac": "new build, Intel and Apple Silicon",
+    "manifestSHA256": "fc3ccf2560f584cf1b679ec98b0d65616cc2059fb550905522117856eb0c978f",
+    "manifestInAllThreeArchives": true
+  },
+  "redux": {
+    "upstream": "ShadowOne333/MaternalBound-Redux ee106660 plus pull requests 30, 31, 32, 34",
+    "pin": "dec29f4e1bce1e44f8e0756cf65bec1b8d5c1814",
+    "packSHA256": "c4d872cd0bc61899e7e4714a75703065c6af905975184f1b1f01f4a506180575",
+    "contentId": "maternalbound-redux-897d0083"
+  },
+  "gameplayChecks": {
+    "finalPlayerSelfTestsPassed": true,
+    "packagedSetupFromRealDownloadExactPack": true,
+    "existingReduxUpgradeKeepsSaves": true,
+    "oldQuickSaveLoadsInNewVersion": true,
+    "androidEmulator": "preview.52 with old Redux updated to preview.53; Redux update finished and the game started",
+    "androidSaveCarryOverTested": false,
+    "linuxAndMacRunOnRealMachines": false
+  },
+  "anonymousDownloads200": 9,
+  "ownerInstallationsUpdated": {
+    "count": 2,
+    "from": "1.0.45",
+    "to": "1.0.46",
+    "payloadFilesVerifiedEach": 56,
+    "nonPackageFilesUnchanged": [
+      303,
+      42
+    ],
+    "reduxGameDataUpdated": false
+  },
+  "fullCampaignVerified": false
+}
