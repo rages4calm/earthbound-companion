@@ -24,6 +24,7 @@ static class SelfTest {
    if(loaded.ShaderPreset!=s.ShaderPreset||!ini.Contains("shader_preset="+s.ShaderPreset))throw new Exception("Shader path persistence failed");
    loaded.Preset("Enhanced");if(loaded.ShaderPreset!="")throw new Exception("Shader preset reset failed");
    if(File.ReadAllBytes(Settings.PathTo("settings.dat")).Length!=16)throw new Exception("Engine blob size failed");
+   string music=File.ReadLines(Settings.PathTo("earthbound.ini")).Single(line=>line.StartsWith("msu_dir="))[8..];if(Path.IsPathRooted(music)||Path.GetFullPath(music,Settings.Game)!=Path.GetFullPath(Path.Combine(temp,"msu")))throw new Exception("Soundtrack folder is not relative to the game folder");
    var profile=Path.Combine(temp,"test.ebmod.json");File.WriteAllText(profile,"{\"Schema\":1,\"Name\":\"Test\",\"Options\":{\"Exp\":2,\"TiltShift\":false,\"FastForward\":16}}");loaded.ImportProfile(profile);if(loaded.Exp!=2||loaded.TiltShift||loaded.FastForward!=16)throw new Exception("Profile import failed");
    File.WriteAllText(profile,"{\"Schema\":1,\"Name\":\"Bad\",\"Options\":{\"Exp\":4,\"ArbitraryCode\":true}}");bool rejected=false;try{loaded.ImportProfile(profile);}catch(InvalidDataException){rejected=true;}if(!rejected||loaded.Exp!=2)throw new Exception("Profile rejection failed");
    string zip=Settings.Backup(true);using var archive=System.IO.Compression.ZipFile.OpenRead(zip);if(archive.GetEntry("saves/earthbound.srm")==null)throw new Exception("Save backup failed");
