@@ -250,7 +250,7 @@ sealed partial class MainForm : Form {
   page.Controls.Add(Theme.Text("Import a compatible .ebtranslation.json from its author. Translations use separate saves; Story Shuffle and RetroAchievements are unavailable. No complete translation is bundled.",10,Theme.Muted));
   Actions(Theme.Button("Import / select translation",ImportTranslation));
   Section("Game art and data");page.Controls.Add(Theme.Text(string.IsNullOrEmpty(settings.AssetPack)?"Using your original ROM's extracted assets.":"Using asset pack: "+Path.GetFileName(settings.AssetPack),11,Theme.Muted));
-  Actions(Theme.Button("Choose native .pak",ChoosePak),Theme.Button("Use original assets",()=>{settings.AssetPack="";ShowPage(current);Notify("Original assets selected. Apply to save.");}));
+  Actions(Theme.Button("Choose native .pak",ChoosePak),Theme.Button("Use original assets",()=>{if(Running||generating){Notify("Close the game before changing its data profile.",true);return;}settings.AssetPack="";settings.ReduxDevelopmentEnabled=false;ShowPage(current);Notify("Original assets selected. Apply to save.");}));
   page.Controls.Add(Theme.Text("A pack must match this native engine's asset layout. Use Game Mode to build or select the MaternalBound Redux edition. ROM patches (.IPS / .BPS) cannot be loaded here; their instruction changes need native code ports. The research notes track conversion coverage.",10,Theme.Muted));
   Section("Saves and recovery");Actions(Theme.Button("Back up saves now",()=>BackupSession(Settings.Game)),Theme.Button("Open save folder",()=>Open(Settings.PathTo("saves"))));
   Actions(Theme.Button("Restore save backup",()=>RestoreSession(Settings.Game)));
