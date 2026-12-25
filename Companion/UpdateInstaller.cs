@@ -16,6 +16,7 @@ public static partial class UpdateService {
     public sealed record UpdateResult(string Work, bool Success, string Message);
     static readonly JsonSerializerOptions JsonOptions = new(){WriteIndented=true};
     static StringComparison PathComparison => OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+    const string ManualRecovery = "The update needs manual recovery from ";
     static string WorkPrefix(string install) => "."+Path.GetFileName(install)+"-eb-update-";
     public static bool IsInstalledRelease(string directory) => File.Exists(Path.Combine(directory,LauncherRelative)) && File.Exists(Path.Combine(directory,EngineRelative));
     public static bool IsGameRunning(string directory) {
@@ -211,7 +212,7 @@ public static partial class UpdateService {
                 string dest=Path.Combine(install,f.Path),saved=Path.Combine(backup,f.Path);
                 if(f.Existed)ReplaceFile(saved,dest);else File.Delete(dest);
             }catch(Exception e){failures.Add(f.Path+": "+e.Message);}
-            string message=failures.Count==0?"The update failed; your previous build was restored. "+error.Message:"The update needs manual recovery from "+backup+". "+string.Join("; ",failures);
+            string message=failures.Count==0?"The update failed; your previous build was restored. "+error.Message:ManualRecovery+backup+". "+string.Join("; ",failures);
             File.WriteAllText(PendingPath(install),JsonSerializer.Serialize(new UpdateResult(work,false,message)));
             throw new UpdateException(message,error);
         }
@@ -244,6 +245,9 @@ public static partial class UpdateService {
                 // The helper may still be exiting on first start. Retry cleanup on
                 // the next launch rather than deleting files underneath it.
                 try{DeletePhysicalTree(work);File.Delete(marker);}catch(IOException){}catch(UnauthorizedAccessException){}
+            } else if(!result.Success&&!result.Message.StartsWith(ManualRecovery,StringComparison.Ordinal)) {
+                // The installed build works, so say it once. The staging folder keeps the log.
+                try{File.Delete(marker);}catch(IOException){}catch(UnauthorizedAccessException){}
             }
             return result.Message;
         }catch(Exception e) when(e is IOException or JsonException or UnauthorizedAccessException){return "The previous update log could not be read: "+e.Message;}

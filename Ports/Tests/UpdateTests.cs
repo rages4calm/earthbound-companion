@@ -77,6 +77,8 @@ static class UpdateTests {
   }
   var broken=MakePlan();Refused(()=>UpdateService.ApplyPlan(broken.Plan,broken.Work,step=>{if(step==UpdateService.EngineRelative)throw new IOException("Injected replacement failure");}),"replacement failure");
   Check(protectedFiles.All(f=>Hash(f.Key)==f.Value),"rollback preserves every original byte");Check(!File.Exists(Path.Combine(install,"new-doc.txt")),"rollback removes newly created files");
+  Check(UpdateService.FinishPending(install)?.StartsWith("The update failed; your previous build was restored.")==true&&Directory.Exists(broken.Work),"failed update reported, staging kept");
+  Check(UpdateService.FinishPending(install)==null,"failed update reported once");
   var tampered=MakePlan();File.AppendAllText(Path.Combine(tampered.Work,"new",UpdateService.EngineRelative),"tampered");Refused(()=>UpdateService.ApplyPlan(tampered.Plan,tampered.Work),"tampered staging");
   var unsafePlan=MakePlan();Refused(()=>UpdateService.ApplyPlan(unsafePlan.Plan with {Files=[..unsafePlan.Plan.Files,new("../outside","00")]},unsafePlan.Work),"unsafe plan");
   var ready=MakePlan();UpdateService.ApplyPlan(ready.Plan,ready.Work);
