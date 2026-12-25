@@ -131,12 +131,17 @@ public sealed class Settings {
   for(int i=0;i<names.Length;i++){var candidate=new Settings();candidate.Preset(names[i]);if(props.All(p=>Equals(typeof(Settings).GetProperty(p)!.GetValue(this),typeof(Settings).GetProperty(p)!.GetValue(candidate))))return i;}
   return 4;
  }
+ static readonly string[] ProfileOptions=["Filter","Aspect","Scanlines","TiltShift","WideFov","ColorGrading","OriginalTitleScreen","CinematicLetterbox","HqAudio","Sprint","InstantText","NoHomesickness","NoDadCalls","NoReduxStamina","Exp","Money","FastForward","IntegerScale"];
+ public void ExportProfile(string path){
+  var mod=new ModProfile(){Name="My EarthBound",Description="Native visual and gameplay profile"};
+  foreach(string k in ProfileOptions)mod.Options[k]=JsonSerializer.SerializeToElement(typeof(Settings).GetProperty(k)!.GetValue(this));
+  File.WriteAllText(path,JsonSerializer.Serialize(mod,JsonOptions));
+ }
  public void ImportProfile(string path){
   var mod=JsonSerializer.Deserialize<ModProfile>(File.ReadAllText(path))??throw new InvalidDataException("Empty profile.");
   if(mod.Schema!=1||string.IsNullOrWhiteSpace(mod.Name)||mod.Options==null)throw new InvalidDataException("Use an EarthBound Companion schema 1 profile.");
-  var allowed=new HashSet<string>(["Filter","Aspect","Scanlines","TiltShift","WideFov","ColorGrading","OriginalTitleScreen","CinematicLetterbox","HqAudio","Sprint","InstantText","NoHomesickness","NoDadCalls","NoReduxStamina","Exp","Money","FastForward","IntegerScale"]);
   var copy=JsonSerializer.Deserialize<Settings>(JsonSerializer.Serialize(this))!;
-  foreach(var (key,value) in mod.Options){if(!allowed.Contains(key))throw new InvalidDataException($"Unsupported option: {key}");var p=typeof(Settings).GetProperty(key)!;p.SetValue(copy,value.Deserialize(p.PropertyType));}
+  foreach(var (key,value) in mod.Options){if(!ProfileOptions.Contains(key))throw new InvalidDataException($"Unsupported option: {key}");var p=typeof(Settings).GetProperty(key)!;p.SetValue(copy,value.Deserialize(p.PropertyType));}
   copy.Validate();foreach(var key in mod.Options.Keys)typeof(Settings).GetProperty(key)!.SetValue(this,typeof(Settings).GetProperty(key)!.GetValue(copy));
   Directory.CreateDirectory(Path.Combine(User,"Mods"));File.WriteAllText(Path.Combine(User,"Mods",Guid.NewGuid()+".ebmod.json"),JsonSerializer.Serialize(mod,JsonOptions));
  }
