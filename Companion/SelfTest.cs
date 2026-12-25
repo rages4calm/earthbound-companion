@@ -27,6 +27,8 @@ static class SelfTest {
    var profile=Path.Combine(temp,"test.ebmod.json");File.WriteAllText(profile,"{\"Schema\":1,\"Name\":\"Test\",\"Options\":{\"Exp\":2,\"TiltShift\":false,\"FastForward\":16}}");loaded.ImportProfile(profile);if(loaded.Exp!=2||loaded.TiltShift||loaded.FastForward!=16)throw new Exception("Profile import failed");
    File.WriteAllText(profile,"{\"Schema\":1,\"Name\":\"Bad\",\"Options\":{\"Exp\":4,\"ArbitraryCode\":true}}");bool rejected=false;try{loaded.ImportProfile(profile);}catch(InvalidDataException){rejected=true;}if(!rejected||loaded.Exp!=2)throw new Exception("Profile rejection failed");
    string zip=Settings.Backup(true);using var archive=System.IO.Compression.ZipFile.OpenRead(zip);if(archive.GetEntry("saves/earthbound.srm")==null)throw new Exception("Save backup failed");
+   string story=Path.Combine(temp,"other.pak");File.WriteAllBytes(story,[..originalAssets,0]);loaded.AssetPack=story;loaded.Sprint=0;loaded.Save();
+   Settings.SessionDirectory=Path.Combine(temp,"seed");loaded.Sprint=2;loaded.Save();Settings.SessionDirectory=null;if(Settings.Load().Sprint!=2)throw new Exception("Settings changed during a seed were lost");
   }finally{Settings.OverrideRoot=null;if(temp.StartsWith(Path.GetTempPath(),StringComparison.OrdinalIgnoreCase)&&Path.GetFileName(temp).StartsWith("EarthBoundCompanionTest-"))Directory.Delete(temp,true);}
   File.WriteAllText(report,"PASS: bounds, presets, keyboard mapping, binding serialization, asset layout, native settings persistence, shader paths/reset, profile import and rejection, save backup\n");
  }
