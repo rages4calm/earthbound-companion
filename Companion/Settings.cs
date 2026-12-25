@@ -33,7 +33,8 @@ public sealed class Settings {
  public static string Root=>OverrideRoot??HostRuntime.DataRoot;
  public static string? SessionDirectory;
  public static string BaseGame=>Path.Combine(Root,"Game");
- public static string Game=>SessionDirectory??(normalContentHash.Length==64?Path.Combine(User,"ContentProfiles",normalContentHash,"Game"):BaseGame);
+ public static string Game=>SessionDirectory??StoryGame;
+ static string StoryGame=>normalContentHash.Length==64?Path.Combine(User,"ContentProfiles",normalContentHash,"Game"):BaseGame;
  public static string User=>Path.Combine(Root,"UserData");
  public static string PathTo(string file)=>Path.Combine(Game,file);
  public string Pak=>string.IsNullOrEmpty(AssetPack)?Path.Combine(BaseGame,"assets.pak"):AssetPack;
@@ -99,7 +100,8 @@ public sealed class Settings {
  public void Save(){
   Validate();ConfigureContentSession();Directory.CreateDirectory(User);Directory.CreateDirectory(Game);Directory.CreateDirectory(PathTo("screenshots"));
   Backup(false);Atomic(Path.Combine(User,"settings.json"),JsonSerializer.SerializeToUtf8Bytes(this,JsonOptions));
-  WriteEngine(BaseGame);if(!Game.Equals(BaseGame,StringComparison.OrdinalIgnoreCase))WriteEngine(Game);
+  // Load reads the story folder's settings.dat, so it must not stay behind while a seed runs.
+  foreach(string directory in new[]{BaseGame,StoryGame,Game}.Distinct(StringComparer.OrdinalIgnoreCase))WriteEngine(directory);
  }
  public void WriteEngine(string directory){
   Directory.CreateDirectory(directory);Directory.CreateDirectory(Path.Combine(directory,"saves"));Directory.CreateDirectory(Path.Combine(directory,"screenshots"));
