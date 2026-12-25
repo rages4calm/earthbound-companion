@@ -136,7 +136,7 @@ public sealed class Settings {
   Width=fresh.Width;Height=fresh.Height;Fullscreen=fresh.Fullscreen;IntegerScale=fresh.IntegerScale;Filter=fresh.Filter;Aspect=fresh.Aspect;
   ShaderPreset="";
   Scanlines=fresh.Scanlines;TiltShift=fresh.TiltShift;WideFov=fresh.WideFov;ColorGrading=fresh.ColorGrading;HqAudio=fresh.HqAudio;
-  CinematicLetterbox=fresh.CinematicLetterbox;Sprint=fresh.Sprint;InstantText=fresh.InstantText;NoHomesickness=fresh.NoHomesickness;NoDadCalls=fresh.NoDadCalls;Exp=fresh.Exp;Money=fresh.Money;FastForward=fresh.FastForward;
+  CinematicLetterbox=fresh.CinematicLetterbox;Sprint=fresh.Sprint;InstantText=fresh.InstantText;NoHomesickness=fresh.NoHomesickness;NoDadCalls=fresh.NoDadCalls;NoReduxStamina=fresh.NoReduxStamina;Exp=fresh.Exp;Money=fresh.Money;FastForward=fresh.FastForward;
  }
  public int PresetIndex(){
   string[] props=["IntegerScale","Filter","Aspect","Scanlines","TiltShift","WideFov","ColorGrading","CinematicLetterbox","HqAudio","Sprint","InstantText","NoHomesickness","NoDadCalls","NoReduxStamina","Exp","Money","FastForward"];
