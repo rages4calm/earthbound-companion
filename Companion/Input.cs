@@ -25,14 +25,23 @@ static class Input {
   for(int i=0;i<15;i++)if(SDL_GameControllerGetButton(controller,i)!=0)held.Add(i);
   if(SDL_GameControllerGetAxis(controller,4)>16000)held.Add(15);if(SDL_GameControllerGetAxis(controller,5)>16000)held.Add(16);return held.ToArray();
  }
- public static string KeyName(int code)=>code==0?"Unbound":Ready?Marshal.PtrToStringUTF8(SDL_GetScancodeName(code))??$"Key {code}":$"Key {code}";
+ public static string KeyName(int code)=>code==0?"Unbound":Label(code) is string label?label:Ready?Marshal.PtrToStringUTF8(SDL_GetScancodeName(code))??$"Key {code}":$"Key {code}";
  public static string ButtonName(int code)=>code<0?"Unbound":new[]{"South / A / Cross","East / B / Circle","West / X / Square","North / Y / Triangle","View / Select","Guide","Start / Menu","Left stick","Right stick","Left shoulder","Right shoulder","D-pad up","D-pad down","D-pad left","D-pad right","Left trigger","Right trigger"}[Math.Clamp(code,0,16)];
- public static int Scan(Keys k){
-  if(k>=System.Windows.Forms.Keys.A&&k<=System.Windows.Forms.Keys.Z)return 4+(int)k-(int)System.Windows.Forms.Keys.A;
-  if(k==System.Windows.Forms.Keys.D0)return 39;
-  if(k>=System.Windows.Forms.Keys.D1&&k<=System.Windows.Forms.Keys.D9)return 30+(int)k-(int)System.Windows.Forms.Keys.D1;
-  if(k>=System.Windows.Forms.Keys.F1&&k<=System.Windows.Forms.Keys.F12)return 58+(int)k-(int)System.Windows.Forms.Keys.F1;
-  return k switch {System.Windows.Forms.Keys.Enter=>40,System.Windows.Forms.Keys.Back=>42,System.Windows.Forms.Keys.Tab=>43,System.Windows.Forms.Keys.Space=>44,System.Windows.Forms.Keys.OemMinus=>45,System.Windows.Forms.Keys.Oemplus=>46,System.Windows.Forms.Keys.OemOpenBrackets=>47,System.Windows.Forms.Keys.OemCloseBrackets=>48,System.Windows.Forms.Keys.OemPipe=>49,System.Windows.Forms.Keys.OemSemicolon=>51,System.Windows.Forms.Keys.OemQuotes=>52,System.Windows.Forms.Keys.Oemtilde=>53,System.Windows.Forms.Keys.Oemcomma=>54,System.Windows.Forms.Keys.OemPeriod=>55,System.Windows.Forms.Keys.OemQuestion=>56,System.Windows.Forms.Keys.Insert=>73,System.Windows.Forms.Keys.Home=>74,System.Windows.Forms.Keys.PageUp=>75,System.Windows.Forms.Keys.Delete=>76,System.Windows.Forms.Keys.End=>77,System.Windows.Forms.Keys.PageDown=>78,System.Windows.Forms.Keys.Right=>79,System.Windows.Forms.Keys.Left=>80,System.Windows.Forms.Keys.Down=>81,System.Windows.Forms.Keys.Up=>82,System.Windows.Forms.Keys.ControlKey=>224,System.Windows.Forms.Keys.ShiftKey=>225,System.Windows.Forms.Keys.Menu=>226,_=>0};
+ // SDL scancodes by hardware scan code: the game reads key positions, so a binding must not
+ // depend on the letter the active keyboard layout prints there (QWERTZ, AZERTY).
+ static readonly byte[] Physical=[
+  0,41,30,31,32,33,34,35,36,37,38,39,45,46,42,43,20,26,8,21,23,28,24,12,18,19,47,48,40,224,4,22,
+  7,9,10,11,13,14,15,51,52,53,225,49,29,27,6,25,5,17,16,54,55,56,229,85,226,44,57,58,59,60,61,62,
+  63,64,65,66,67,72,71,95,96,97,86,92,93,94,87,89,90,91,98,99,0,0,100,68,69];
+ static readonly Dictionary<int,int> Extended=new(){[28]=88,[29]=228,[53]=84,[55]=70,[56]=230,[69]=83,[71]=74,[72]=82,[73]=75,[75]=80,[77]=79,[79]=77,[80]=81,[81]=78,[82]=73,[83]=76,[91]=227,[92]=231,[93]=101};
+ /// <summary>SDL scancode of the key in a WM_KEYDOWN message's lParam, or 0.</summary>
+ public static int Scan(IntPtr keyData){int hardware=(int)((long)keyData>>16&0xff);return ((long)keyData>>24&1)!=0?Extended.GetValueOrDefault(hardware):hardware<Physical.Length?Physical[hardware]:0;}
+ [DllImport("user32")]static extern uint MapVirtualKeyW(uint code,uint kind);
+ // Letters, digits and punctuation: what the active layout prints on that key.
+ static string? Label(int code){
+  if(code is not(>=4 and <=39 or >=45 and <=56 or 100))return null;
+  uint key=MapVirtualKeyW((uint)Array.IndexOf(Physical,(byte)code),1);char c=(char)(MapVirtualKeyW(key,2)&0xffff);
+  return c>32?c.ToString():null;
  }
  public static void Quit(){if(controller!=IntPtr.Zero)SDL_GameControllerClose(controller);if(Ready)SDL_Quit();}
 }
