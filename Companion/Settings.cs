@@ -37,6 +37,20 @@ public sealed class Settings {
  public static string User=>Path.Combine(Root,"UserData");
  public static string PathTo(string file)=>Path.Combine(Game,file);
  public string Pak=>string.IsNullOrEmpty(AssetPack)?Path.Combine(BaseGame,"assets.pak"):AssetPack;
+ // The Windows edition is one portable folder. When it is moved or renamed, the full
+ // paths stored for its own packs and shaders still name the old place; use the moved files.
+ void FollowMovedFolder(){
+  AssetPack=Moved(AssetPack,"Profiles","UserData/Translations");ShaderPreset=Moved(ShaderPreset,"Shaders");
+  static string Moved(string? stored,params string[] folders){
+   if(string.IsNullOrEmpty(stored)||File.Exists(stored))return stored??"";
+   string path=stored.Replace('\\','/');
+   foreach(string folder in folders){
+    int at=path.LastIndexOf("/"+folder+"/",StringComparison.OrdinalIgnoreCase);if(at<0)continue;
+    string here=Path.GetFullPath(Path.Combine(Root,path[(at+1)..]));if(File.Exists(here))return here;
+   }
+   return stored;
+  }
+ }
  public void ConfigureContentSession(){
   if(string.IsNullOrEmpty(AssetPack)||Path.GetFullPath(Pak).Equals(Path.GetFullPath(Path.Combine(BaseGame,"assets.pak")),StringComparison.OrdinalIgnoreCase))ContentHash="";
   else if(File.Exists(Pak))ContentHash=StoryShuffle.HashFile(Pak);
@@ -58,7 +72,7 @@ public sealed class Settings {
   Directory.CreateDirectory(User);Settings s;
   try {s=JsonSerializer.Deserialize<Settings>(File.ReadAllText(Path.Combine(User,"settings.json")))??new();}
   catch(IOException){s=new();}catch(JsonException){s=new();}
-  s.Validate();s.ConfigureContentSession();Directory.CreateDirectory(PathTo("screenshots"));Directory.CreateDirectory(PathTo("saves"));s.ReadEngine();return s;
+  s.Validate();s.FollowMovedFolder();s.ConfigureContentSession();Directory.CreateDirectory(PathTo("screenshots"));Directory.CreateDirectory(PathTo("saves"));s.ReadEngine();return s;
  }
  public void Validate(){
   ShaderPreset??="";
@@ -122,7 +136,7 @@ public sealed class Settings {
   Width=fresh.Width;Height=fresh.Height;Fullscreen=fresh.Fullscreen;IntegerScale=fresh.IntegerScale;Filter=fresh.Filter;Aspect=fresh.Aspect;
   ShaderPreset="";
   Scanlines=fresh.Scanlines;TiltShift=fresh.TiltShift;WideFov=fresh.WideFov;ColorGrading=fresh.ColorGrading;HqAudio=fresh.HqAudio;
-  CinematicLetterbox=fresh.CinematicLetterbox;Sprint=fresh.Sprint;InstantText=fresh.InstantText;NoHomesickness=fresh.NoHomesickness;NoDadCalls=fresh.NoDadCalls;Exp=fresh.Exp;Money=fresh.Money;FastForward=fresh.FastForward;
+  CinematicLetterbox=fresh.CinematicLetterbox;Sprint=fresh.Sprint;InstantText=fresh.InstantText;NoHomesickness=fresh.NoHomesickness;NoDadCalls=fresh.NoDadCalls;NoReduxStamina=fresh.NoReduxStamina;Exp=fresh.Exp;Money=fresh.Money;FastForward=fresh.FastForward;
  }
  public int PresetIndex(){
   string[] props=["IntegerScale","Filter","Aspect","Scanlines","TiltShift","WideFov","ColorGrading","CinematicLetterbox","HqAudio","Sprint","InstantText","NoHomesickness","NoDadCalls","NoReduxStamina","Exp","Money","FastForward"];

@@ -23,6 +23,10 @@ static class SelfTest {
    string ini=File.ReadAllText(Settings.PathTo("earthbound.ini"));if(!ini.Contains("fast_forward_multiplier=8")||!ini.Contains("exp_multiplier=16")||!ini.Contains("money_multiplier=16"))throw new Exception("Playtest native INI failed");
    if(loaded.ShaderPreset!=s.ShaderPreset||!ini.Contains("shader_preset="+s.ShaderPreset))throw new Exception("Shader path persistence failed");
    loaded.Preset("Enhanced");if(loaded.ShaderPreset!="")throw new Exception("Shader preset reset failed");
+   loaded.NoReduxStamina=true;loaded.Preset("Enhanced");if(loaded.PresetIndex()!=0)throw new Exception("Preset left the Redux stamina option");
+   string pack=Path.Combine(temp,"Profiles","redux","assets.pak");Directory.CreateDirectory(Path.GetDirectoryName(pack)!);File.WriteAllBytes(pack,originalAssets);
+   string stored=Path.Combine(Settings.User,"settings.json"),kept=File.ReadAllText(stored);File.WriteAllText(stored,JsonSerializer.Serialize(new Settings{AssetPack="C:\\Old place\\Profiles\\redux\\assets.pak"}));
+   if(Settings.Load().AssetPack!=pack)throw new Exception("Pack not found after moving the folder");File.WriteAllText(stored,kept);Settings.Load();
    if(File.ReadAllBytes(Settings.PathTo("settings.dat")).Length!=16)throw new Exception("Engine blob size failed");
    var profile=Path.Combine(temp,"test.ebmod.json");File.WriteAllText(profile,"{\"Schema\":1,\"Name\":\"Test\",\"Options\":{\"Exp\":2,\"TiltShift\":false,\"FastForward\":16}}");loaded.ImportProfile(profile);if(loaded.Exp!=2||loaded.TiltShift||loaded.FastForward!=16)throw new Exception("Profile import failed");
    File.WriteAllText(profile,"{\"Schema\":1,\"Name\":\"Bad\",\"Options\":{\"Exp\":4,\"ArbitraryCode\":true}}");bool rejected=false;try{loaded.ImportProfile(profile);}catch(InvalidDataException){rejected=true;}if(!rejected||loaded.Exp!=2)throw new Exception("Profile rejection failed");
