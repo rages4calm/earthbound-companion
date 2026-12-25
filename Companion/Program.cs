@@ -303,7 +303,12 @@ sealed class BindForm : Form {
   var panel=new FlowLayoutPanel(){Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,Padding=new Padding(26)};Controls.Add(panel);panel.Controls.Add(Theme.Text(action,18));panel.Controls.Add(Theme.Text(pad?"Press a controller button or trigger.\nRelease any held buttons first.":"Press a key. Escape cancels.\nEach binding uses one physical key.",11,Theme.Muted));
   var buttons=new FlowLayoutPanel(){Width=480,Height=58};buttons.Controls.Add(Theme.Button("Clear binding",()=>Finish(pad?-1:0)));buttons.Controls.Add(Theme.Button("Cancel",()=>{DialogResult=DialogResult.Cancel;Close();}));panel.Controls.Add(buttons);
   initially=Input.Held().ToHashSet();timer.Tick+=(_,_)=>{if(!controller)return;var held=Input.Held();initially.IntersectWith(held);foreach(int b in held)if(!initially.Contains(b)){Finish(b);return;}};timer.Start();
-  KeyDown+=(_,e)=>{if(e.KeyCode==Keys.Escape){DialogResult=DialogResult.Cancel;Close();}else if(!controller){int scan=Input.Scan(e.KeyCode);if(scan>0){e.Handled=e.SuppressKeyPress=true;Finish(scan);}}};FormClosed+=(_,_)=>timer.Dispose();
+  KeyDown+=(_,e)=>{if(e.KeyCode==Keys.Escape){DialogResult=DialogResult.Cancel;Close();}};FormClosed+=(_,_)=>timer.Dispose();
+ }
+ // Runs before the dialog's own Enter, Tab and arrow-key handling, so those keys can be bound too.
+ protected override bool ProcessCmdKey(ref Message msg,Keys keyData){
+  if(controller||(keyData&Keys.KeyCode)==Keys.Escape)return base.ProcessCmdKey(ref msg,keyData);
+  int scan=Input.Scan(msg.LParam);if(scan>0)Finish(scan);return true;
  }
  void Finish(int value){Value=value;DialogResult=DialogResult.OK;Close();}
 }
