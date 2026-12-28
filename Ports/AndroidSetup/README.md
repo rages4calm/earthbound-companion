@@ -3,7 +3,7 @@
 The Android launcher runs the existing Original extractor and the pinned Redux
 compiler/converters inside Chaquopy 17.0 / Python 3.13. No executable is launched
 from writable app storage. Original works offline; Redux downloads and verifies
-the same `dec29f4e` source archive as desktop setup.
+the same `2195d15d` source archive as desktop setup.
 
 The package contains code, schemas, tool libraries and notices. It contains no
 ROM, generated game pack, upstream Project graphics, music or save data.

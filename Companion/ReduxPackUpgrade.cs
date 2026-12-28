@@ -14,12 +14,14 @@ static class ReduxStoryUpgrade {
  internal const string CurrentHash="4b5f1c5ac76e4bdcce2dc66a2e8ef95b659e561d3cadebefa66efb85c0be5236";
  // The 2026-12 Redux source update (fork commit dec29f4e, Shadow's ee106660 plus fixes).
  internal const string StoryUpdateHash="c4d872cd0bc61899e7e4714a75703065c6af905975184f1b1f01f4a506180575";
+ // Shadow's 6acd0d0e, which merged those fixes, plus the Mr. Jones letterbox fix (fork commit 2195d15d).
+ internal const string LatestHash="7d3f4a5ab9ceab045c89a854dea1fe2dbd8965f161866a8466bdc285e1a0a4ed";
  // Both 897d0083 packs hold the same story; dev.31 repairs the older cast table.
  static bool Is897d(string hash)=>hash==CurrentHash||hash==LegacyCurrentHash;
- internal static bool IsCurrent(string hash)=>hash==StoryUpdateHash;
- internal static bool CanUpgrade(string hash)=>hash==NamesBeforeHash||hash==GraphicsBeforeHash||hash==BattleGraphicsHash||Is897d(hash);
+ internal static bool IsCurrent(string hash)=>hash==LatestHash;
+ internal static bool CanUpgrade(string hash)=>hash==NamesBeforeHash||hash==GraphicsBeforeHash||hash==BattleGraphicsHash||Is897d(hash)||hash==StoryUpdateHash;
  internal static bool ReviewedPair(string oldHash,string newHash)=>
-  (Is897d(newHash)&&CanUpgrade(oldHash)&&oldHash!=newHash&&oldHash!=CurrentHash)||
+  (Is897d(newHash)&&CanUpgrade(oldHash)&&oldHash!=newHash&&oldHash!=CurrentHash&&oldHash!=StoryUpdateHash)||
   (CanUpgrade(oldHash)&&IsCurrent(newHash)&&oldHash!=newHash)||
   ((oldHash==NamesBeforeHash||oldHash==GraphicsBeforeHash)&&newHash==BattleGraphicsHash)||
   (oldHash==NamesBeforeHash&&newHash==GraphicsBeforeHash);
