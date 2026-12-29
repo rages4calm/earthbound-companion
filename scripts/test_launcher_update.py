@@ -13,7 +13,6 @@ def main():
     parser.add_argument('--package',required=True,type=Path)
     parser.add_argument('--platform',required=True,choices=['win-x64','linux-x64','osx-arm64','osx-x64'])
     parser.add_argument('--output',required=True,type=Path)
-    parser.add_argument('--recomplauncher',action='store_true',help='run it the way RecompLauncher starts it')
     a=parser.parse_args();a.package=a.package.resolve();a.output=a.output.resolve();a.output.mkdir(exist_ok=False,parents=True)
     windows=a.platform=='win-x64';mac=a.platform.startswith('osx-')
     if windows:
@@ -34,8 +33,6 @@ def main():
     private=['Game/assets.pak','Game/saves/earthbound.srm','Profiles/Redux/assets.pak','UserData/settings.json','UserData/Seeds/test/seed.json','UserData/Translations/test/assets.pak','UserData/Translations/test/translation.json','UserData/ContentProfiles/test/Game/saves/earthbound.srm','msu/music.pcm']
     for rel in private:
         p=data/rel;p.parent.mkdir(exist_ok=True,parents=True);p.write_bytes(('PRIVATE FIXTURE '+rel).encode())
-    if a.recomplauncher:
-        p=install/'recompdata/keep.txt';p.parent.mkdir();p.write_text('PRIVATE FIXTURE recompdata',encoding='utf-8')
     before={rel:hashlib.sha256((data/rel).read_bytes()).hexdigest() for rel in private}
     # Deliberately newer than any real package: this fixture must not expire
     # when the next maintenance release reaches an old hard-coded sample tag.
@@ -56,7 +53,6 @@ def main():
             else:self.send_error(404)
     server=ThreadingHTTPServer(('127.0.0.1',0),Handler);threading.Thread(target=server.serve_forever,daemon=True).start()
     env=dict(os.environ,EB_UPDATE_FEED=f'http://127.0.0.1:{server.server_port}/releases',EB_UPDATE_FIXTURE='1')
-    if a.recomplauncher:env.update(RECOMPLAUNCHER='1',RECOMPLAUNCHER_DATA=str(install/'recompdata'))
     proof=install.parent/'.updater-fixture-result.json'
     try:
         start=subprocess.run([str(launcher),'--update-fixture-install'],env=env,capture_output=True,timeout=180)
@@ -69,10 +65,9 @@ def main():
         result=json.loads(proof.read_text());assert start.returncode==0 and result['Restarted'] and 'installed' in result['Message'].lower(),result
         assert hashlib.sha256(doc.read_bytes()).hexdigest()==expected_doc
         assert all(hashlib.sha256((data/rel).read_bytes()).hexdigest()==h for rel,h in before.items())
-        assert not a.recomplauncher or (install/'recompdata/keep.txt').read_text(encoding='utf-8')=='PRIVATE FIXTURE recompdata'
         assert '/releases' in requests and '/package' in requests
         if mac:subprocess.run(['codesign','--verify','--deep','--strict',str(install)],check=True)
-        receipt=dict(passed=True,platform=a.platform,actualPackagedLauncher=True,downloadDigest=digest,httpRequests=requests,helperRestart=result,protectedFixtureFiles=len(before),recompLauncher=a.recomplauncher,macSignatureVerified=mac,ownerDataWritten=False)
+        receipt=dict(passed=True,platform=a.platform,actualPackagedLauncher=True,downloadDigest=digest,httpRequests=requests,helperRestart=result,protectedFixtureFiles=len(before),macSignatureVerified=mac,ownerDataWritten=False)
         (a.output/'result.json').write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8');print(json.dumps(receipt))
     finally:server.shutdown()
 

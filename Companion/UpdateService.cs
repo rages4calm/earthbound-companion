@@ -72,17 +72,17 @@ public static partial class UpdateService {
     const string UserAgent = "EarthBoundCompanion-Updater";
     const long MaxPackageBytes = 2L << 30;
     public static Action<Uri, Uri?, int>? Trace;
-    /* RecompLauncher passes RECOMPLAUNCHER=1 to the copies it starts, and one it
-     * installed also has {install}/recompdata. The updater works there too: it
-     * only replaces the program files of a release and leaves recompdata alone.
-     * RecompLauncher keeps its own version number, so the page says that it may
-     * offer the same release again. */
+    /* RecompLauncher installs and updates the copies it starts and passes
+     * RECOMPLAUNCHER=1; a self-update there would replace files under it and
+     * break its version tracking, so the updater stays off. A copy it
+     * installed also has {install}/recompdata, which ordinary installs never
+     * have, so the launcher opened by hand from that folder stays off too. */
     public static bool ManagedByRecompLauncher => IsRecompLauncherInstall(InstallDirectory, Environment.GetEnvironmentVariable("RECOMPLAUNCHER"));
     public static bool IsRecompLauncherInstall(string installDirectory, string? recompLauncherVariable) =>
         recompLauncherVariable == "1" || Directory.Exists(Path.Combine(installDirectory, "recompdata"))
         || (installDirectory.TrimEnd('/', '\\').EndsWith(".app", StringComparison.OrdinalIgnoreCase)
             && Path.GetDirectoryName(installDirectory.TrimEnd('/', '\\')) is { } beside && Directory.Exists(Path.Combine(beside, "recompdata")));
-    public const string RecompLauncherNote = "You can update here, also when RecompLauncher installed this copy. RecompLauncher may offer the same version again afterwards; that is harmless.";
+    public const string RecompLauncherNote = "RecompLauncher keeps this copy up to date.";
     public static bool UsingTestFeed => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(FeedVariable));
     public static bool RelaxedHosts => UsingTestFeed && !(Uri.TryCreate(Environment.GetEnvironmentVariable(FeedVariable), UriKind.Absolute, out var feed)
         && feed.Scheme == Uri.UriSchemeHttps && feed.IsDefaultPort && feed.Host == "api.github.com");
