@@ -21,17 +21,14 @@ static class UpdateTests {
   Check(UpdateService.PickLatest(feed,"win-x64")!.Version.ToString()=="1.0.28","draft/prerelease excluded from Windows");
   {
    string plain=Path.Combine(root,"rl-plain"),managed=Path.Combine(root,"rl-managed");Directory.CreateDirectory(plain);Directory.CreateDirectory(Path.Combine(managed,"recompdata"));
-   Check(!UpdateService.IsRecompLauncherInstall(plain,null),"ordinary install keeps its updater");
+   Check(!UpdateService.IsRecompLauncherInstall(plain,null),"ordinary install is not a RecompLauncher install");
    Check(!UpdateService.IsRecompLauncherInstall(plain,"0"),"RECOMPLAUNCHER other than 1 ignored");
-   Check(UpdateService.IsRecompLauncherInstall(plain,"1"),"RECOMPLAUNCHER=1 turns the updater off");
-   Check(UpdateService.IsRecompLauncherInstall(managed,null),"recompdata folder turns the updater off when opened by hand");
+   Check(UpdateService.IsRecompLauncherInstall(plain,"1"),"RECOMPLAUNCHER=1 is recognized");
+   Check(UpdateService.IsRecompLauncherInstall(managed,null),"recompdata folder is recognized when opened by hand");
    string app=Path.Combine(managed,"EarthBound Companion Preview.app");Directory.CreateDirectory(app);
    Check(UpdateService.IsRecompLauncherInstall(app,null),"Mac app bundle beside recompdata counts as a RecompLauncher install");
    string plainApp=Path.Combine(plain,"EarthBound Companion Preview.app");Directory.CreateDirectory(plainApp);
-   Check(!UpdateService.IsRecompLauncherInstall(plainApp,null),"Mac app bundle in an ordinary folder keeps its updater");
-   var rlRelease=UpdateService.PickLatest(feed,"win-x64")!;bool refused=false;
-   try{await UpdateService.StageAsync(managed,rlRelease);}catch(UpdateException e){refused=e.Message==UpdateService.RecompLauncherNote;}
-   Check(refused,"staging refused inside a RecompLauncher install");
+   Check(!UpdateService.IsRecompLauncherInstall(plainApp,null),"Mac app bundle in an ordinary folder is not a RecompLauncher install");
   }
   foreach(string platform in new[]{"linux-x64","osx-arm64","osx-x64","android-arm64","android-x64"}) {
    string name=$"EarthBound-Companion-{platform}-preview."+(platform.StartsWith("android-")?"apk":"tar.gz");

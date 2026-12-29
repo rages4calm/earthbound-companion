@@ -1,3 +1,7 @@
+# Unreleased
+
+RecompLauncher still opens the Companion, and the Companion's own Updates page now works there too: before, it was switched off when RecompLauncher had started or installed the copy. Updating keeps saves, settings and RecompLauncher's own data. RecompLauncher may offer the same version again afterwards, which is harmless. `recomplauncher.json` now says that Play opens the launcher window.
+
 # 1.0.48 / platform preview.55 - newest Redux and launcher fixes
 
 The Redux input moves to ShadowOne333's `6acd0d0e` plus one fix offered upstream (pull request 36, two Mr. Jones scenes), pinned as fork commit `2195d15d`; the finished pack is `7d3f4a5a...`. ShadowOne333 has merged the fixes the previous pin carried (30, 31, 32, 34) and the smoother walking speed (35), and applied hanming's letterbox corrections. Compared with 1.0.46 the game data changes in the cinematic bars of the scenes PSI David filmed, two Mr. Jones scenes, and who may use the Tiny ruby (now also Ness, Paula and Jeff). The upstream walking-speed edit does not reach the player, which has its own smooth movement. Updating copies phone and quick saves and keeps the earlier data for existing seeds and translations; a quick save made in a menu, a conversation or a battle has to be finished on the earlier version first. No native patch changes; the Redux setup helper is rebuilt.
