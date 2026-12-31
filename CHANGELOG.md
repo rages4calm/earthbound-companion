@@ -1,3 +1,7 @@
+# Unreleased - staff credits photographs
+
+The photographs in the staff credits now match the original game (issue 38). The border sat to the left of its picture on every screen shape; the photographs never slid; people who were not part of a picture appeared and vanished, and some walked about; and places that change during the story used the wrong colours. Compared with the original ROM for all 32 photographs, and checked in 16:9, 4:3, 21:9, the wide field of view and Redux. A quick save made during the credits loads correctly. Native patch 41: native-credits-photographs.patch.
+
 # 1.0.48 / platform preview.55 - newest Redux and launcher fixes
 
 The Redux input moves to ShadowOne333's `6acd0d0e` plus one fix offered upstream (pull request 36, two Mr. Jones scenes), pinned as fork commit `2195d15d`; the finished pack is `7d3f4a5a...`. ShadowOne333 has merged the fixes the previous pin carried (30, 31, 32, 34) and the smoother walking speed (35), and applied hanming's letterbox corrections. Compared with 1.0.46 the game data changes in the cinematic bars of the scenes PSI David filmed, two Mr. Jones scenes, and who may use the Tiny ruby (now also Ness, Paula and Jeff). The upstream walking-speed edit does not reach the player, which has its own smooth movement. Updating copies phone and quick saves and keeps the earlier data for existing seeds and translations; a quick save made in a menu, a conversation or a battle has to be finished on the earlier version first. No native patch changes; the Redux setup helper is rebuilt.

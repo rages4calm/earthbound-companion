@@ -1,0 +1,203 @@
+diff --git a/src/game/ending.c b/src/game/ending.c
+index c851ec4..1494159 100644
+--- a/src/game/ending.c
++++ b/src/game/ending.c
+@@ -1178,6 +1178,14 @@ static void load_cast_scene(void) {
+ /*
+  *  INITIALIZE_CREDITS_SCENE (asm/ending/initialize_credits_scene.asm)
+  */
++/* The photograph frame has a 64x64 tilemap, so without this the renderer takes
++ * it for a map layer and draws it from the left edge of the wide canvas, while
++ * the photograph, its people and the names are centered. FILL keeps the frame
++ * on the native slice and repeats its black surround to the edges. */
++static void center_credits_photo_frame(void) {
++    ppu.bg_viewport_fill[1] = BG_VIEWPORT_FILL;
++}
++
+ static void initialize_credits_scene(void) {
+     force_blank_and_wait_vblank();
+     clear_map_entities();
+@@ -1195,6 +1203,8 @@ static void initialize_credits_scene(void) {
+                           VRAM_CREDITS_LAYER_3_TILEMAP, VRAM_CREDITS_LAYER_3_TILES);
+     set_oam_size(0x62);
+ 
++    center_credits_photo_frame();
++
+     /* Clear all BG scroll positions */
+     ppu.bg_hofs[2] = 0; ppu.bg_vofs[2] = 0;
+     ppu.bg_hofs[1] = 0; ppu.bg_vofs[1] = 0;
+@@ -1314,6 +1324,17 @@ static void initialize_credits_scene(void) {
+     credits_photo_frame_needs_restore = false;
+ }
+ 
++/* SLIDE_CREDITS_PHOTOGRAPH drifts one pixel a frame in one of eight directions
++ * (0 = up, then clockwise in steps of 8). It keeps the 8.8 result of
++ * CALCULATE_VELOCITY_COMPONENTS(direction * 1024, 256); our version of that
++ * routine returns whole pixels only, which would leave the photograph still. */
++static void photo_slide_velocity(uint8_t direction, int16_t *dx, int16_t *dy) {
++    static const int16_t sine[8] = { 0, 181, 256, 181, 0, -181, -256, -181 };
++    unsigned eighth = (direction >> 3) & 7;
++    *dx = sine[eighth];
++    *dy = (int16_t)-sine[(eighth + 2) & 7];
++}
++
+ /* Older checkpoints can contain map graphics in the credits frame's VRAM.
+  * Restore only that immutable frame on the first resumed credits step. Use
+  * local scratch: BUFFER holds live palette-fade state and the shared scratch
+@@ -1326,6 +1347,7 @@ static void restore_credits_photo_frame(void) {
+         vram_copy(decoded + BUF_CREDITS_LAYER2,
+                   VRAM_CREDITS_LAYER_2_TILES, 8192, 0);
+     }
++    center_credits_photo_frame();
+     credits_photo_frame_needs_restore = false;
+ }
+ 
+@@ -1446,7 +1468,7 @@ StepResult mode_step_ending(ModeState *st) {
+                         &photographer_cfg_data[s->photo_idx * PHOTOGRAPHER_CFG_ENTRY_SIZE];
+                     uint8_t direction = cfg[PHOTOGRAPHER_CFG_SLIDE_DIRECTION];
+                     uint8_t distance  = cfg[PHOTOGRAPHER_CFG_SLIDE_DISTANCE];
+-                    calculate_velocity_components(direction, 1024, &s->slide_dx, &s->slide_dy);
++                    photo_slide_velocity(direction, &s->slide_dx, &s->slide_dy);
+                     s->slide_total_frames = distance;
+                 } else {
+                     s->slide_total_frames = 0;
+@@ -1474,8 +1496,8 @@ StepResult mode_step_ending(ModeState *st) {
+                 s->phase = EN_CR_SCROLLWAIT;
+                 continue;
+             }
+-            s->slide_accum_x += s->slide_dy;  /* assembly swaps X/Y components */
+-            s->slide_accum_y += s->slide_dx;
++            s->slide_accum_x += s->slide_dx;
++            s->slide_accum_y += s->slide_dy;
+             {
+                 int16_t offset_x = (int16_t)(s->slide_accum_x / 256);
+                 int16_t offset_y = (int16_t)(s->slide_accum_y / 256);
+diff --git a/src/game/map_loader.c b/src/game/map_loader.c
+index c2319eb..442a2ee 100644
+--- a/src/game/map_loader.c
++++ b/src/game/map_loader.c
+@@ -36,6 +36,7 @@
+ #include <stdio.h>
+ 
+ extern uint16_t photograph_map_loading_mode;
++extern uint16_t cur_photo_display;
+ #include <string.h>
+ 
+ /* Forward declarations */
+@@ -1120,6 +1121,27 @@ StepResult mode_step_map_palette_fade(ModeState *st) {
+  * Used by load_map_at_sector (overworld map loading). */
+ static void load_map_palette_overworld(uint16_t tileset_combo,
+                                         uint16_t palette_index) {
++    /* LOAD_MAP_PAL's @PHOTOGRAPH_MODE branch: a credits photograph has its own
++     * map colours, whatever the story flags have done to that place since. */
++    if (photograph_map_loading_mode) {
++        uint8_t colours[20 * BPP4PALETTE_SIZE * 6];
++        const uint8_t *packed = ASSET_DATA(ASSET_UNKNOWN_PALETTE_PAL_LZHAL);
++        const uint8_t *photos = ASSET_DATA(ASSET_ENDING_PHOTOGRAPHER_CFG_BIN);
++        size_t entry = (size_t)cur_photo_display * PHOTOGRAPHER_CFG_ENTRY_SIZE;
++        if (packed && photos &&
++            entry + PHOTOGRAPHER_CFG_ENTRY_SIZE <= ASSET_SIZE(ASSET_ENDING_PHOTOGRAPHER_CFG_BIN)) {
++            size_t offset = read_u16_le(photos + entry + PHOTOGRAPHER_CFG_PALETTES_OFFSET);
++            size_t size = decomp(packed, ASSET_SIZE(ASSET_UNKNOWN_PALETTE_PAL_LZHAL),
++                                 colours, sizeof(colours));
++            if (offset + BPP4PALETTE_SIZE * 6 <= size) {
++                memcpy(&ert.palettes[32], colours + offset, BPP4PALETTE_SIZE * 6);
++                ert.palette_upload_mode = PALETTE_UPLOAD_FULL;
++                return;
++            }
++        }
++        LOG_WARN("map_loader: no photograph colours for %u\n", cur_photo_display);
++    }
++
+     int file_num = tileset_combo;
+     size_t byte_offset = (size_t)palette_index * (BPP4PALETTE_SIZE * 6);
+ 
+@@ -2217,6 +2239,14 @@ void spawn_npcs_at_sector(uint16_t sector_x, uint16_t sector_y) {
+             int16_t screen_rel_x = (int16_t)((uint16_t)world_x - ppu.bg_hofs[0]);
+             int16_t screen_rel_y = (int16_t)((uint16_t)world_y - ppu.bg_vofs[0]);
+ 
++            /* A credits photograph shows only the native slice. */
++            if (photograph_map_loading_mode &&
++                (screen_rel_x < EB_VIEWPORT_PAD_LEFT - 65 ||
++                 screen_rel_x >= EB_VIEWPORT_PAD_LEFT + SNES_WIDTH + 64 ||
++                 screen_rel_y < EB_VIEWPORT_PAD_TOP - 65 ||
++                 screen_rel_y >= EB_VIEWPORT_PAD_TOP + SNES_HEIGHT + 96))
++                continue;
++
+             /* On-screen pop-in prevention (C0222B.asm lines 158-176):
+              * When NPC_SPAWNS_ENABLED != 1, skip NPCs currently visible on
+              * screen to prevent visible pop-in. Attract mode (enabled=1) skips
+@@ -2261,6 +2291,8 @@ void spawn_npcs_at_sector(uint16_t sector_x, uint16_t sector_y) {
+          * appearance_style: 0=always, 1=show_if_flag_off, 2=show_if_flag_on.
+          *   DEC / DEC / EOR flag_value / AND #1 / BEQ skip */
+         uint8_t appearance = cfg->appearance_style;
++        /* @PHOTOGRAPH_MODE_SPAWN: only what is always there gets in a picture. */
++        if (photograph_map_loading_mode && appearance != 0) continue;
+         if (appearance != 0) {
+             uint16_t event_flag_id = cfg->event_flag;
+             bool flag_value = event_flag_get(event_flag_id);
+@@ -2270,7 +2302,9 @@ void spawn_npcs_at_sector(uint16_t sector_x, uint16_t sector_y) {
+         }
+ 
+         uint16_t sprite_id = cfg->sprite;
+-        uint16_t script_id = cfg->event_script;
++        /* ...and it stands still for the photograph instead of walking about. */
++        uint16_t script_id = photograph_map_loading_mode ? EVENT_SCRIPT_799
++                                                         : cfg->event_script;
+         uint8_t direction = cfg->direction;
+ 
+         /* Create entity (C0222B.asm lines 293-310) */
+diff --git a/src/snes/ppu_render.c b/src/snes/ppu_render.c
+index 6be0098..40fd11b 100644
+--- a/src/snes/ppu_render.c
++++ b/src/snes/ppu_render.c
+@@ -1553,6 +1553,12 @@ void PPU_HOT_FUNC(ppu_render_frame_ex)(int ctx_id, int y_start, int y_end,
+         }
+     }
+ 
++    /* The credits photograph frame (BG2 at $7000, see ending.c) is a native
++     * picture. People beyond it were off the original screen; until their
++     * script puts them behind the frame they would show on its black surround. */
++    const bool credits_photo_frame = wide_mode && ppu.bg_sc[1] == 0x73 &&
++        ppu.bg_viewport_fill[1] == BG_VIEWPORT_FILL;
++
+     if (wide_mode && overworld_black_canvas())
+         layers_needed &= (uint8_t)~(LAYER_BG1 | LAYER_BG2);
+ 
+@@ -1870,6 +1876,14 @@ void PPU_HOT_FUNC(ppu_render_frame_ex)(int ctx_id, int y_start, int y_end,
+                 int block = mosaic_size + 1;
+                 eff_scanline = (bg_scanline / block) * block;
+             }
++            /* The game fills only the top 32 rows of the 64-row photograph
++             * frame, enough for a 224-line picture that slides 60 lines. Past
++             * them, repeat its first row, which is all black surround. */
++            if (credits_photo_frame && bg == 1) {
++                int row = eff_scanline + (int16_t)ppu.bg_vofs[1];
++                if (row < 0 || row >= 256)
++                    eff_scanline = -(int16_t)ppu.bg_vofs[1];
++            }
+ 
+             /* Set up render context for this layer. Field-by-field assignment
+              * instead of a designated initializer: the initializer form makes
+@@ -2108,6 +2122,21 @@ merge_done:
+             }
+ #endif
+         }
++        if (credits_photo_frame && scanline_has_obj) {
++            /* The people move with the photograph when it slides. */
++            int row = snes_scanline + (int16_t)ppu.bg_vofs[1];
++            int lo = EB_VIEWPORT_PAD_LEFT - (int16_t)ppu.bg_hofs[1];
++            int hi = lo + SNES_WIDTH;
++            if (lo < 0) lo = 0;
++            if (hi > LINE_BUF_WIDTH) hi = LINE_BUF_WIDTH;
++            if (row < 0 || row >= SNES_HEIGHT || lo >= hi) {
++                memset(obj_prio, 0, LINE_BUF_WIDTH);
++                scanline_has_obj = false;
++            } else {
++                memset(obj_prio, 0, lo);
++                memset(obj_prio + hi, 0, LINE_BUF_WIDTH - hi);
++            }
++        }
+         PROF_END(obj, prof_obj);
+ 
+         /* Compositing: OBJ vs merged BG */
