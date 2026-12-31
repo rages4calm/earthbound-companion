@@ -1,0 +1,62 @@
+{
+  "passed": true,
+  "windows": {
+    "tag": "v1.0.49",
+    "latest": true,
+    "buildRun": 52998965019,
+    "buildCommit": "c2524d7",
+    "nativeSHA256": "040ad56b07c4defc63f33355cd0e47c851cc914dfe217a217c9579487b1f1a81",
+    "setupHelpers": "unchanged from 1.0.48",
+    "zipSHA256": "13e93db25512e9f5da8fd39128691c8bac514a90b8fed034c4e2eb7ffccd8da1",
+    "packagedUpdaterPassed": [
+      "local",
+      "CI"
+    ]
+  },
+  "ports": {
+    "tag": "v0.5.0-ports-preview.56",
+    "prerelease": true,
+    "buildRun": 52998661393,
+    "buildCommit": "c2524d7",
+    "platforms": [
+      "linux-x64",
+      "android-arm64",
+      "android-x64"
+    ],
+    "publisherRuns": [
+      52999001228,
+      52999004815
+    ]
+  },
+  "recompLauncherAssets": {
+    "release": "v1.0.49",
+    "linux": "new build",
+    "mac": "carried forward from 1.0.46 / preview.53, same digests"
+  },
+  "nativePatch": "41 native-credits-photographs.patch (issue 38)",
+  "reduxPack": "7d3f4a5ab9ceab045c89a854dea1fe2dbd8965f161866a8466bdc285e1a0a4ed (unchanged)",
+  "gameplayChecks": {
+    "creditsPhotographsComparedWithOriginalROM": 32,
+    "shapes": [
+      "16:9",
+      "4:3",
+      "21:9",
+      "wide field of view"
+    ],
+    "originalAndRedux": true,
+    "quickSaveDuringCredits": true,
+    "returnToMapAfterCredits": false,
+    "linuxAndroidRunOnRealDevices": false
+  },
+  "anonymousDownloads200": 7,
+  "ownerInstallationsUpdated": {
+    "count": 2,
+    "from": "1.0.48",
+    "to": "1.0.49",
+    "otherFilesUnchanged": [
+      303,
+      42
+    ]
+  },
+  "fullCampaignVerified": false
+}
