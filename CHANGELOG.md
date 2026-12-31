@@ -1,6 +1,6 @@
-# Unreleased - staff credits photographs
+# 1.0.49 / platform preview.56 - staff credits photographs
 
-The photographs in the staff credits now match the original game (issue 38). The border sat to the left of its picture on every screen shape; the photographs never slid; people who were not part of a picture appeared and vanished, and some walked about; and places that change during the story used the wrong colours. Compared with the original ROM for all 32 photographs, and checked in 16:9, 4:3, 21:9, the wide field of view and Redux. A quick save made during the credits loads correctly. Native patch 41: native-credits-photographs.patch.
+The photographs in the staff credits now match the original game (issue 38). The border sat to the left of its picture on every screen shape; the photographs never slid; people who were not part of a picture appeared and vanished, and some walked about; and places that change during the story used the wrong colours. Compared with the original ROM for all 32 photographs, and checked in 16:9, 4:3, 21:9, the wide field of view and Redux. A quick save made during the credits loads correctly. Native patch 41: native-credits-photographs.patch. The Redux input is unchanged. In `recomplauncher.json`, Play opens the Companion. Windows, Linux and Android; Mac stays on preview.53.
 
 # 1.0.48 / platform preview.55 - newest Redux and launcher fixes
 
